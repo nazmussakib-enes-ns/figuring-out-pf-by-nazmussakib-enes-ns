@@ -289,6 +289,7 @@
       color: var(--text-secondary);
       max-width: 54ch;
       margin-bottom: 22px;
+      font-style: italic;
     }
 
     .hero-cta-row {
@@ -820,6 +821,21 @@
 
     .credit-mark:hover { color: var(--text-secondary); }
 
+    .credit-link {
+      color: inherit;
+      text-decoration: none;
+      transition: color 150ms ease;
+    }
+
+    .credit-link:hover {
+      color: var(--teal-soft);
+      text-decoration: underline;
+    }
+
+    .credit-sep {
+      opacity: 0.65;
+    }
+
     /* =========================================================================
        PREVIEW FIGURES MODAL (ZERO .html FILENAMES SHOWN)
        ========================================================================= */
@@ -998,7 +1014,7 @@
 
         <h1>Figuring out PF</h1>
         <p class="hero-desc">
-          An interactive analytical lab covering the core economic models and diagrams of Public Finance (Rosen &amp; Gayer, 10th ed. + Course Lectures) — designed for clear visual intuition without clutter.
+          "A 2 AM encounter with indifference curves the night before my exam left me with zero utility and one website. I hope it makes your preparation a little easier. Best of luck with the exam. Whatever marks you are aiming for, it will come along." - Nazmus Sakib
         </p>
 
         <div class="hero-cta-row">
@@ -1086,7 +1102,13 @@
 
     <!-- Discreet Footer Credit (Easter Egg #4: Triple-click) -->
     <footer class="page-footer">
-      <span class="credit-mark" id="mainCredit">made by Nazmus Sakib-enes-ns</span>
+      <span class="credit-mark">
+        <span id="mainCredit">made by Nazmus Sakib-enes-ns</span>
+        <span class="credit-sep" aria-hidden="true"> | </span>
+        <a class="credit-link" href="https://www.linkedin.com/in/nazmussakib-enes-ns" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+        <span class="credit-sep" aria-hidden="true"> · </span>
+        <a class="credit-link" href="https://www.facebook.com/nazmussakib.enes.ns" target="_blank" rel="noopener noreferrer">Facebook</a>
+      </span>
     </footer>
   </main>
 
@@ -1671,7 +1693,7 @@
       clearTimeout(creditTimer);
       if (creditClicks >= 3) {
         creditClicks = 0;
-        showToast("No free riders allowed in this study session — good luck on your Public Finance exam! — Nazmus Sakib");
+        showToast("best of luck for your exam moyna");
       } else {
         creditTimer = setTimeout(() => { creditClicks = 0; }, 550);
       }
