@@ -1,0 +1,2043 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fiscal Policy &amp; Public Debt Lab — Figuring out PF</title>
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS: MATTE DARK (DEFAULT) & WARM-PAPER LIGHT MODE
+       Shared localStorage key: `pf_theme`
+       ========================================================================= */
+    :root {
+      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --radius-lg: 12px;
+      --radius-md: 9px;
+      --radius-sm: 6px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f141a;
+      --surface: #161d26;
+      --surface-2: #1e2733;
+      --hover: #253040;
+      --border: #2a3646;
+      --border-strong: #3b4b61;
+
+      --text: #e6edf5;
+      --muted: #94a3b8;
+      --credit: rgba(148, 163, 184, 0.52);
+
+      --accent: #38bdf8;
+      --accent-bg: rgba(56, 189, 248, 0.13);
+      --accent-border: rgba(56, 189, 248, 0.38);
+
+      --teal: #14b8a6;
+      --teal-soft: #2dd4bf;
+      --teal-bg: rgba(20, 184, 166, 0.13);
+      --teal-border: rgba(20, 184, 166, 0.38);
+
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --amber-border: rgba(245, 158, 11, 0.38);
+
+      --rose: #fb7185;
+      --rose-bg: rgba(251, 113, 133, 0.13);
+      --rose-border: rgba(251, 113, 133, 0.38);
+
+      --emerald: #34d399;
+      --emerald-bg: rgba(52, 211, 153, 0.13);
+      --emerald-border: rgba(52, 211, 153, 0.38);
+
+      --canvas-bg: #0b0f14;
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
+    }
+
+    [data-theme="light"] {
+      --bg: #f6f3ec;
+      --surface: #fffdf8;
+      --surface-2: #f0ebe0;
+      --hover: #e6dfd1;
+      --border: #dcd4c4;
+      --border-strong: #c4baa6;
+
+      --text: #1e293b;
+      --muted: #64748b;
+      --credit: rgba(100, 116, 139, 0.56);
+
+      --accent: #0284c7;
+      --accent-bg: rgba(2, 132, 199, 0.09);
+      --accent-border: rgba(2, 132, 199, 0.32);
+
+      --teal: #0d9488;
+      --teal-soft: #0f766e;
+      --teal-bg: rgba(13, 148, 136, 0.09);
+      --teal-border: rgba(13, 148, 136, 0.32);
+
+      --amber: #d97706;
+      --amber-bg: rgba(217, 119, 6, 0.09);
+      --amber-border: rgba(217, 119, 6, 0.32);
+
+      --rose: #e11d48;
+      --rose-bg: rgba(225, 29, 72, 0.09);
+      --rose-border: rgba(225, 29, 72, 0.32);
+
+      --emerald: #059669;
+      --emerald-bg: rgba(5, 150, 105, 0.09);
+      --emerald-border: rgba(5, 150, 105, 0.32);
+
+      --canvas-bg: #fcfaf5;
+      --shadow: 0 6px 20px rgba(30, 41, 59, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 220ms var(--ease), color 220ms var(--ease);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* =========================================================================
+       STICKY TOP NAVBAR + LIGHTHOUSE BEAM EASTER EGG
+       ========================================================================= */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .navbar-beam {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(90deg, transparent 0%, rgba(245, 158, 11, 0.25) 50%, transparent 100%);
+      transform: translateX(-100%);
+      opacity: 0;
+    }
+
+    .navbar.beam-sweep .navbar-beam {
+      opacity: 1;
+      animation: beamSweep 1.5s var(--ease) forwards;
+    }
+
+    @keyframes beamSweep {
+      0% { transform: translateX(-100%); opacity: 0.95; }
+      100% { transform: translateX(100%); opacity: 0; }
+    }
+
+    .navbar-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .nav-left, .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link, .nav-btn {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      text-decoration: none;
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 150ms var(--ease);
+    }
+
+    .nav-link:hover, .nav-btn:hover {
+      background: var(--hover);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .nav-btn.amber-active {
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+      color: var(--amber);
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 0.95rem;
+      letter-spacing: -0.02em;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--teal);
+    }
+
+    /* =========================================================================
+       MAIN SHELL & 8-MODEL QUICK-JUMP PILL BAR
+       ========================================================================= */
+    .shell {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 16px 20px 44px;
+    }
+
+    .pill-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      margin-bottom: 18px;
+    }
+
+    .model-pill {
+      font-family: var(--font-sans);
+      font-size: 0.77rem;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 150ms var(--ease);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .model-pill:hover {
+      background: var(--hover);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .model-pill.active {
+      background: var(--teal-bg);
+      border-color: var(--teal-border);
+      color: var(--teal-soft);
+    }
+
+    .pill-num {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 800;
+      opacity: 0.8;
+    }
+
+    /* =========================================================================
+       MODEL WORKSPACE LAYOUT
+       ========================================================================= */
+    .model-panel { display: none; }
+    .model-panel.active {
+      display: block;
+      animation: fadeUp 200ms var(--ease);
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .model-head { margin-bottom: 14px; }
+    .model-head h1 {
+      font-size: clamp(1.25rem, 2.3vw, 1.56rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+    .model-head p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 3px;
+      max-width: 84ch;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.58fr) minmax(320px, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title { font-size: 0.96rem; font-weight: 700; }
+    .card-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10.6;
+      background: var(--canvas-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    canvas.econ-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .hint-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .hint-accent { color: var(--amber); font-weight: 600; }
+
+    /* =========================================================================
+       CONTROLS, SLIDERS, READOUTS & THEORY BOXES
+       ========================================================================= */
+    .side-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sec-label {
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+
+    .btn {
+      font-family: var(--font-sans);
+      font-size: 0.77rem;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 150ms var(--ease);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn:hover { background: var(--hover); border-color: var(--accent); }
+    .btn.active { background: var(--teal-bg); border-color: var(--teal-border); color: var(--teal-soft); }
+    .btn.active-accent { background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent); }
+    .btn.active-amber { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber); }
+    .btn.active-rose { background: var(--rose-bg); border-color: var(--rose-border); color: var(--rose); }
+
+    .btn-anim {
+      width: 100%;
+      justify-content: center;
+      background: var(--teal);
+      color: #04201c;
+      border-color: var(--teal);
+      font-weight: 700;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+    }
+    .btn-anim:hover { filter: brightness(1.08); background: var(--teal); color: #04201c; }
+
+    .slider-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      margin-bottom: 9px;
+    }
+
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.77rem;
+      margin-bottom: 5px;
+    }
+
+    .slider-val {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--teal);
+      cursor: pointer;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 11px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.77rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      margin-bottom: 9px;
+    }
+    .check-row input { accent-color: var(--teal); width: 15px; height: 15px; cursor: pointer; }
+
+    .status-banner {
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.79rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .st-emerald { background: var(--emerald-bg); border-color: var(--emerald-border); color: var(--emerald); }
+    .st-amber { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber); }
+    .st-rose { background: var(--rose-bg); border-color: var(--rose-border); color: var(--rose); }
+    .st-accent { background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent); }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .metric {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+    }
+
+    .metric-k { font-size: 0.69rem; color: var(--muted); }
+    .metric-v { font-family: var(--font-mono); font-size: 0.89rem; font-weight: 700; margin-top: 2px; }
+
+    .c-accent { color: var(--accent); }
+    .c-teal { color: var(--teal-soft); }
+    .c-emerald { color: var(--emerald); }
+    .c-amber { color: var(--amber); }
+    .c-rose { color: var(--rose); }
+
+    .formula-box {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--emerald);
+      background: var(--canvas-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    .theory-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--teal);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-size: 0.79rem;
+      color: var(--muted);
+    }
+
+    .theory-box h4 {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--teal-soft);
+      margin-bottom: 6px;
+    }
+
+    .theory-box ul {
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .theory-box strong { color: var(--text); }
+
+    /* =========================================================================
+       BOTTOM PAGINATION, DISCREET FOOTER & TOAST
+       ========================================================================= */
+    .chapter-pager {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .pager-link {
+      padding: 9px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.81rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 150ms var(--ease);
+    }
+
+    .pager-link:hover {
+      background: var(--surface-2);
+      border-color: var(--teal);
+      color: var(--teal-soft);
+    }
+
+    .page-footer {
+      margin-top: 18px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .credit-mark {
+      font-size: 0.72rem;
+      letter-spacing: 0.03em;
+      color: var(--credit);
+      user-select: none;
+    }
+
+    .toast-stack {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 360px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--teal-border);
+      border-left: 3px solid var(--teal);
+      border-radius: var(--radius-md);
+      padding: 10px 13px;
+      font-size: 0.8rem;
+      box-shadow: var(--shadow);
+      animation: fadeUp 200ms var(--ease);
+    }
+  </style>
+</head>
+<body>
+  <!-- =========================================================================
+       STICKY TOP NAVBAR
+       ========================================================================= -->
+  <header class="navbar" id="navbar">
+    <div class="navbar-beam" aria-hidden="true"></div>
+    <div class="navbar-inner">
+      <div class="nav-left">
+        <a href="index.html" class="nav-link">← Home</a>
+        <span class="brand-title"><span class="brand-dot"></span>Figuring out PF — Fiscal Policy &amp; Public Debt Lab</span>
+      </div>
+
+      <div class="nav-right">
+        <!-- Discreet Clickable Lighthouse Easter Egg -->
+        <button class="nav-btn" id="lighthouseBtn" title="Pure Public Good: Lighthouse" aria-label="Lighthouse Easter Egg">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21h6"/><path d="M10 21l1-11h2l1 11"/><path d="M9.5 10h5"/><path d="M10 6h4v4h-4z"/><path d="M12 3l2.5 3h-5L12 3z"/>
+          </svg>
+        </button>
+
+        <button class="nav-btn" id="themeToggle" aria-label="Toggle Dark and Warm Paper Light Mode">
+          <span id="themeIcon">☀</span>
+          <span id="themeLabel">Paper</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- =======================================================================
+         TOP QUICK-JUMP PILL BAR (ALL 8 ANALYTICAL MODELS)
+         ======================================================================= -->
+    <nav class="pill-bar" id="pillBar" role="tablist" aria-label="Select Fiscal Policy Model">
+      <button class="model-pill active" data-model="1"><span class="pill-num">01</span>Equal Marginal Benefit</button>
+      <button class="model-pill" data-model="2"><span class="pill-num">02</span>Keynesian Cross</button>
+      <button class="model-pill" data-model="3"><span class="pill-num">03</span>Loanable Funds</button>
+      <button class="model-pill" data-model="4"><span class="pill-num">04</span>Annual vs. Cyclical</button>
+      <button class="model-pill" data-model="5"><span class="pill-num">05</span>Balanced Multiplier</button>
+      <button class="model-pill" data-model="6"><span class="pill-num">06</span>AD–AS Model</button>
+      <button class="model-pill" data-model="7"><span class="pill-num">07</span>Public Investment PPF</button>
+      <button class="model-pill" data-model="8"><span class="pill-num">08</span>Lorenz Curve</button>
+    </nav>
+
+    <!-- =======================================================================
+         MODEL 1: EQUAL MARGINAL BENEFIT RULE
+         ======================================================================= -->
+    <section class="model-panel active" id="panel-1">
+      <div class="model-head">
+        <h1>1. Equal Marginal Benefit Rule (Equi-Marginal Principle)</h1>
+        <p>With a fixed government budget, total social welfare is maximized when funds are split so the last taka spent yields the exact same Marginal Social Benefit in every sector.</p>
+      </div>
+      <div class="workspace">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Optimal Budget Split: Priority Sector vs. Other Sectors</div>
+              <div class="card-sub">Drag the amber vertical split line directly on the canvas to test misallocation deadweight loss.</div>
+            </div>
+            <button class="btn active" id="m1Snap">Snap to Optimal Split</button>
+          </div>
+          <div class="canvas-box"><canvas id="cv1" class="econ-canvas"></canvas></div>
+          <div class="hint-bar">
+            <span class="hint-accent">✋ Drag the vertical split line left or right to see the Forgone Social Benefit (DWL) triangle.</span>
+          </div>
+        </div>
+        <div class="side-stack">
+          <div class="card">
+            <div class="sec-label">Allocation Controls</div>
+            <div class="slider-box">
+              <div class="slider-top"><span>Budget Share to Priority Sector</span><span class="slider-val c-amber" id="m1SplitVal">40%</span></div>
+              <input type="range" id="m1SplitSlider" min="5" max="95" step="1" value="40" />
+            </div>
+            <div class="slider-box">
+              <div class="slider-top"><span>Priority Sector MB Boost (Ed / Health)</span><span class="slider-val c-teal" id="m1BoostVal">+0</span></div>
+              <input type="range" id="m1BoostSlider" min="-15" max="25" step="1" value="0" />
+            </div>
+            <div id="m1Status" class="status-banner st-amber"></div>
+            <div class="metrics">
+              <div class="metric"><div class="metric-k">MB Priority Sector</div><div class="metric-v c-teal" id="m1MbP">60.0</div></div>
+              <div class="metric"><div class="metric-k">MB Other Sectors</div><div class="metric-v c-accent" id="m1MbO">38.0</div></div>
+              <div class="metric"><div class="metric-k">Optimal Split</div><div class="metric-v c-emerald" id="m1Opt">58.3%</div></div>
+              <div class="metric"><div class="metric-k">Forgone Benefit (DWL)</div><div class="metric-v c-rose" id="m1Dwl">201.7</div></div>
+            </div>
+          </div>
+          <div class="theory-box">
+            <h4>Exam &amp; Bangladesh Context</h4>
+            <ul>
+              <li><strong>Equi-Marginal Rule:</strong> Reallocate funds until <strong>MB_priority = MB_other</strong>.</li>
+              <li><strong>Bangladesh Priorities:</strong> High-return sectors like <em>education, health, power, transport, and agriculture</em> justify a larger budget share—yet rising debt interest payments (Tk 1.27 lakh crore in FY27) crowd out fiscal space.</li>
+            </ul>
+            <div class="formula-box">Optimal Allocation: MB_priority / Taka = MB_other / Taka</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         MODEL 2: KEYNESIAN CROSS (DEFICIT SPENDING & MULTIPLIER)
+         ======================================================================= -->
+    <section class="model-panel" id="panel-2">
+      <div class="model-head">
+        <h1>2. Keynesian Cross: Deficit Spending &amp; The Multiplier</h1>
+        <p>In a slump with idle resources, raising government spending by <strong>ΔG</strong> shifts Aggregate Expenditure upward from <strong>AE₀</strong> to <strong>AE₁</strong>, expanding National Income by <strong>k × ΔG</strong>.</p>
+      </div>
+      <div class="workspace">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">National Income (Y) vs. Aggregate Expenditure (AE)</div>
+              <div class="card-sub">Adjust ΔG and MPC, or click "Animate Multiplier Steps" to watch the staircase cobweb converge.</div>
+            </div>
+            <button class="btn active" id="m2SnapYf">Close Recession Gap (Snap to Y_f)</button>
+          </div>
+          <div class="canvas-box"><canvas id="cv2" class="econ-canvas"></canvas></div>
+          <div class="hint-bar">
+            <span class="hint-accent">💡 Watch how each round of re-spending (MPC) multiplies the initial ΔG along the 45° line.</span>
+          </div>
+        </div>
+        <div class="side-stack">
+          <div class="card">
+            <div class="sec-label">Fiscal Stimulus Controls</div>
+            <button class="btn btn-anim" id="m2AnimBtn">▶ Animate Multiplier Steps (Staircase)</button>
+            <div class="slider-box">
+              <div class="slider-top"><span>Deficit Spending Boost (ΔG)</span><span class="slider-val c-teal" id="m2DgVal">+12.0</span></div>
+              <input type="range" id="m2DgSlider" min="0" max="24" step="0.5" value="12" />
+            </div>
+            <div class="slider-box">
+              <div class="slider-top"><span>Marginal Propensity to Consume (MPC)</span><span class="slider-val c-accent" id="m2MpcVal">0.75</span></div>
+              <input type="range" id="m2MpcSlider" min="0.50" max="0.90" step="0.05" value="0.75" />
+            </div>
+            <div id="m2Status" class="status-banner st-emerald"></div>
+            <div class="metrics">
+              <div class="metric"><div class="metric-k">Multiplier k = 1/(1−MPC)</div><div class="metric-v c-accent" id="m2K">4.00×</div></div>
+              <div class="metric"><div class="metric-k">Income Gain (ΔY = k·ΔG)</div><div class="metric-v c-emerald" id="m2Dy">+48.0</div></div>
+              <div class="metric"><div class="metric-k">Initial Income (Y₀)</div><div class="metric-v c-amber" id="m2Y0">40.0</div></div>
+              <div class="metric"><div class="metric-k">New Income (Y₁ vs Y_f=88)</div><div class="metric-v c-teal" id="m2Y1">88.0</div></div>
+            </div>
+            <div class="formula-box" id="m2Formula">k = 1 / (1 − 0.75) = 4.00  |  ΔY = 4.00 × 12.0 = +48.0</div>
+          </div>
+          <div class="theory-box">
+            <h4>Keynesian Multiplier Mechanics</h4>
+            <ul>
+              <li><strong>Why ΔY &gt; ΔG:</strong> One person's spending becomes another's income, who then spends fraction <em>MPC</em> of it.</li>
+              <li><strong>Caveat:</strong> Works cleanly when idle labor/capital exist; near full employment, excess stimulus fuels inflation instead of real output.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         MODEL 3: LOANABLE FUNDS MARKET (CROWDING OUT)
+         ======================================================================= -->
+    <section class="model-panel" id="panel-3">
+      <div class="model-head">
+        <h1>3. Loanable Funds Market: Government Borrowing &amp; Crowding Out</h1>
+        <p>When government finances a deficit by borrowing from domestic banks, total demand for loanable funds shifts right, pushing up interest rates (<strong>r₀ → r₁</strong>) and crowding out private firm investment.</p>
+      </div>
+      <div class="workspace">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Domestic Loanable Funds Market (r vs. Quantity of Funds)</div>
+              <div class="card-sub">Inspect the shaded Crowding Out interval (Q₀ − Q_firms) and test Slump vs. Foreign Borrowing.</div>
+            </div>
+          </div>
+          <div class="canvas-box"><canvas id="cv3" class="econ-canvas"></canvas></div>
+          <div class="hint-bar">
+            <span class="hint-accent">💡 Toggle "Foreign Borrowing" to see why external loans avoid domestic crowding out—at the cost of FX risk.</span>
+          </div>
+        </div>
+        <div class="side-stack">
+          <div class="card">
+            <div class="sec-label">Borrowing &amp; Market Regime</div>
+            <div class="slider-box">
+              <div class="slider-top"><span>Government Borrowing (ΔB)</span><span class="slider-val c-rose" id="m3DbVal">+24</span></div>
+              <input type="range" id="m3DbSlider" min="0" max="40" step="2" value="24" />
+            </div>
+            <div class="btn-row">
+              <button class="btn active" id="m3NormBtn">Normal Economy (Steep S)</button>
+              <button class="btn" id="m3SlumpBtn">Slump / Idle Savings (Flat S)</button>
+            </div>
+            <label class="check-row">
+              <input type="checkbox" id="m3ForeignCheck" />
+              <span>Use Foreign Borrowing Instead (No Domestic Shift)</span>
+            </label>
+            <div id="m3Status" class="status-banner st-rose"></div>
+            <div class="metrics">
+              <div class="metric"><div class="metric-k">Interest Rate (r₀ → r₁)</div><div class="metric-v c-rose" id="m3R">8.0% → 10.7%</div></div>
+              <div class="metric"><div class="metric-k">Private Borrowing (Q₀ → Q_f)</div><div class="metric-v c-accent" id="m3Qf">50.0 → 36.7</div></div>
+              <div class="metric"><div class="metric-k">Crowded Out (Q₀ − Q_firms)</div><div class="metric-v c-amber" id="m3Co">13.3 units</div></div>
+              <div class="metric"><div class="metric-k">New Total Funds (Q₁)</div><div class="metric-v c-teal" id="m3Q1">60.7 units</div></div>
+            </div>
+          </div>
+          <div class="theory-box">
+            <h4>Bangladesh Context (FY2026–27)</h4>
+            <ul>
+              <li><strong>Domestic Bank Borrowing:</strong> Planned <strong>Tk 1.12 lakh crore</strong> bank borrowing competes directly with private firms for domestic credit, raising lending rates.</li>
+              <li><strong>Foreign Borrowing:</strong> Planned <strong>Tk 1.09 lakh crore</strong> avoids domestic crowding out, but creates foreign-exchange and repayment risk.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         MODEL 4: ANNUAL VS. CYCLICAL BALANCED BUDGET
+         ======================================================================= -->
+    <section class="model-panel" id="panel-4">
+      <div class="model-head">
+        <h1>4. Annual vs. Cyclical Balanced Budget</h1>
+        <p>Tax revenue naturally rises in booms and falls in slumps. Balancing the budget every single year forces spending cuts during recessions (pro-cyclical), whereas cyclical balance stabilizes the economy.</p>
+      </div>
+      <div class="workspace">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Revenue Wave vs. Cyclical &amp; Annual Spending Paths</div>
+              <div class="card-sub">Drag the time scrubber on the canvas or use the slider to inspect Boom vs. Slump phases.</div>
+            </div>
+            <div class="btn-row" style="margin:0;">
+              <button class="btn active" data-m4mode="both">Both (Compare)</button>
+              <button class="btn" data-m4mode="cyc">Cyclical Only</button>
+              <button class="btn" data-m4mode="ann">Annual Only</button>
+            </div>
+          </div>
+          <div class="canvas-box"><canvas id="cv4" class="econ-canvas"></canvas></div>
+          <div class="hint-bar">
+            <span class="hint-accent">✋ Drag horizontally across the business cycle to scrub through Boom (Surplus) and Slump (Deficit).</span>
+          </div>
+        </div>
+        <div class="side-stack">
+          <div class="card">
+            <div class="sec-label">Cycle Controls</div>
+            <div class="slider-box">
+              <div class="slider-top"><span>Time Scrubber (Cycle Position)</span><span class="slider-val c-accent" id="m4TimeVal">t = 75% (Slump)</span></div>
+              <input type="range" id="m4TimeSlider" min="0" max="100" step="1" value="75" />
+            </div>
+            <div class="slider-box">
+              <div class="slider-top"><span>Business Cycle Amplitude</span><span class="slider-val c-teal" id="m4AmpVal">±32%</span></div>
+              <input type="range" id="m4AmpSlider" min="10" max="45" step="1" value="32" />
+            </div>
+            <div id="m4Status" class="status-banner st-rose"></div>
+            <div class="metrics">
+              <div class="metric"><div class="metric-k">Current Revenue</div><div class="metric-v c-accent" id="m4Rev">68.0</div></div>
+              <div class="metric"><div class="metric-k">Cyclical Spending (Steady)</div><div class="metric-v c-teal" id="m4Cyc">100.0</div></div>
+              <div class="metric"><div class="metric-k">Annual Spending (Tracks Rev)</div><div class="metric-v c-rose" id="m4Ann">68.0</div></div>
+              <div class="metric"><div class="metric-k">Cyclical Balance (Rev − G)</div><div class="metric-v c-amber" id="m4Bal">-32.0 (Deficit)</div></div>
+            </div>
+          </div>
+          <div class="theory-box">
+            <h4>Stabilization Logic</h4>
+            <ul>
+              <li><strong>Cyclical Balance (Counter-Cyclical):</strong> Runs surpluses in booms to cool overheating and deficits in slumps to cushion demand—balancing over the full cycle.</li>
+              <li><strong>Annual Balance (Pro-Cyclical):</strong> Slashes spending when revenue drops in a slump, making recessions deeper.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         MODEL 5: BALANCED BUDGET MULTIPLIER
+         ======================================================================= -->
+    <section class="model-panel" id="panel-5">
+      <div class="model-head">
+        <h1>5. The Balanced Budget Multiplier (= 1.00 Always)</h1>
+        <p>Raising government spending (<strong>+ΔG</strong>) and lump-sum taxes (<strong>+ΔT</strong>) by the exact same amount still lifts National Income by <strong>1 × ΔG</strong>—regardless of MPC.</p>
+      </div>
+      <div class="workspace">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Spending Effect (+ΔG), Tax Effect (+ΔT) &amp; Net Balanced Impact (Tk crore)</div>
+              <div class="card-sub">Test all three exam presets or slide MPC and ΔG = ΔT to verify the net bar always equals +ΔG.</div>
+            </div>
+          </div>
+          <div class="canvas-box"><canvas id="cv5" class="econ-canvas"></canvas></div>
+          <div class="hint-bar">
+            <span class="hint-accent">💡 Why? Government spends 100% of ΔG in Round 1, while households only cut spending by MPC × ΔT!</span>
+          </div>
+        </div>
+        <div class="side-stack">
+          <div class="card">
+            <div class="sec-label">One-Click Exam Presets</div>
+            <div class="btn-row">
+              <button class="btn active" id="m5Pre1">Slide Ex (MPC=0.8, Δ=100)</button>
+              <button class="btn" id="m5Pre2">Exam (MPC=0.75, Δ=200)</button>
+              <button class="btn" id="m5Pre3">Part (e) (MPC=0.50, Δ=200)</button>
+            </div>
+            <div class="slider-box">
+              <div class="slider-top"><span>MPC (Marginal Propensity to Consume)</span><span class="slider-val c-accent" id="m5MpcVal">0.80</span></div>
+              <input type="range" id="m5MpcSlider" min="0.40" max="0.90" step="0.05" value="0.80" />
+            </div>
+            <div class="slider-box">
+              <div class="slider-top"><span>Equal ΔG = ΔT (Tk crore)</span><span class="slider-val c-amber" id="m5DelVal">100 Tk cr</span></div>
+              <input type="range" id="m5DelSlider" min="50" max="500" step="25" value="100" />
+            </div>
+            <div id="m5Status" class="status-banner st-emerald"></div>
+            <div class="metrics">
+              <div class="metric"><div class="metric-k">Spending Multiplier 1/(1−MPC)</div><div class="metric-v c-teal" id="m5Ks">+5.00</div></div>
+              <div class="metric"><div class="metric-k">Tax Multiplier −MPC/(1−MPC)</div><div class="metric-v c-rose" id="m5Kt">-4.00</div></div>
+              <div class="metric"><div class="metric-k">Spend Impact (+ΔG × k_s)</div><div class="metric-v c-teal" id="m5Is">+500 Tk cr</div></div>
+              <div class="metric"><div class="metric-k">Tax Impact (+ΔT × k_t)</div><div class="metric-v c-rose" id="m5It">-400 Tk cr</div></div>
+            </div>
+            <div class="formula-box" id="m5Proof">1/(1−0.80) + (−0.80)/(1−0.80) = 5.00 − 4.00 = +1.00</div>
+          </div>
+          <div class="theory-box">
+            <h4>Algebraic Proof</h4>
+            <ul>
+              <li><strong>Spending Multiplier:</strong> k_G = 1 / (1 − MPC)</li>
+              <li><strong>Tax Multiplier:</strong> k_T = −MPC / (1 − MPC)</li>
+              <li><strong>Combined:</strong> (1 − MPC) / (1 − MPC) = <strong>1.00</strong>. Thus <strong>ΔY = +1 × ΔG</strong>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         MODEL 6: AD–AS MODEL (CLOSING A RECESSION GAP)
+         ======================================================================= -->
+    <section class="model-panel" id="panel-6">
+      <div class="model-head">
+        <h1>6. AD–AS Model: Closing a Recession Gap &amp; Inflation Trade-off</h1>
+        <p>Expansionary fiscal policy shifts Aggregate Demand right (<strong>AD₀ → AD₁</strong>), lifting Real Output toward potential GDP (<strong>Y_f</strong>) while raising the Price Level (<strong>P₀ → P₁</strong>).</p>
+      </div>
+      <div class="workspace">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Aggregate Demand &amp; Supply (Real Output Y vs. Price Level P)</div>
+              <div class="card-sub">Compare Flat Keynesian SRAS vs. Steep Classical SRAS to see the output vs. inflation trade-off.</div>
+            </div>
+            <button class="btn active" id="m6SnapYf">Snap to Full Employment (Y_f)</button>
+          </div>
+          <div class="canvas-box"><canvas id="cv6" class="econ-canvas"></canvas></div>
+          <div class="hint-bar">
+            <span class="hint-accent">💡 Push AD₁ past LRAS (Y_f) to see an Inflationary Gap (rose shaded) appear!</span>
+          </div>
+        </div>
+        <div class="side-stack">
+          <div class="card">
+            <div class="sec-label">Fiscal Policy &amp; SRAS Controls</div>
+            <button class="btn btn-anim" id="m6AnimBtn">▶ Animate Expansion (AD₀ → AD₁)</button>
+            <div class="slider-box">
+              <div class="slider-top"><span>Fiscal Policy Shift (Contractionary ↔ Expansionary)</span><span class="slider-val c-teal" id="m6ShiftVal">+22</span></div>
+              <input type="range" id="m6ShiftSlider" min="-20" max="42" step="1" value="22" />
+            </div>
+            <div class="slider-box">
+              <div class="slider-top"><span>SRAS Slope (Flat Keynesian ↔ Steep Classical)</span><span class="slider-val c-amber" id="m6SlopeVal">0.70 (Moderate)</span></div>
+              <input type="range" id="m6SlopeSlider" min="0.25" max="1.60" step="0.05" value="0.70" />
+            </div>
+            <div id="m6Status" class="status-banner st-emerald"></div>
+            <div class="metrics">
+              <div class="metric"><div class="metric-k">Output (Y₀ → Y₁ vs Y_f=70)</div><div class="metric-v c-teal" id="m6Y">55.3 → 69.8</div></div>
+              <div class="metric"><div class="metric-k">Price Level (P₀ → P₁)</div><div class="metric-v c-amber" id="m6P">48.7 → 58.9</div></div>
+              <div class="metric"><div class="metric-k">Output Gain (ΔY)</div><div class="metric-v c-emerald" id="m6Dy">+14.5</div></div>
+              <div class="metric"><div class="metric-k">Price Rise (ΔP)</div><div class="metric-v c-rose" id="m6Dp">+10.2</div></div>
+            </div>
+          </div>
+          <div class="theory-box">
+            <h4>Bangladesh Inflation Caution</h4>
+            <ul>
+              <li><strong>9%+ Inflation Context:</strong> When inflation is already high (~9.4%), aggressive fiscal expansion along a steep SRAS pushes prices up sharply with limited real output gain.</li>
+              <li><strong>Weak Automatic Stabilizers:</strong> Because Bangladesh's tax-to-GDP ratio is under 7%, automatic stabilizers are weak, making discretionary fiscal discipline crucial.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         MODEL 7: PUBLIC INVESTMENT & ECONOMIC GROWTH (PPF SHIFT)
+         ======================================================================= -->
+    <section class="model-panel" id="panel-7">
+      <div class="model-head">
+        <h1>7. Public Investment &amp; Economic Growth (PPF Outward Shift)</h1>
+        <p>Productive public capital spending (ADP: roads, power, education, health) expands long-run productive capacity from <strong>PPF₀</strong> to <strong>PPF₁</strong>—unless squeezed by heavy debt interest.</p>
+      </div>
+      <div class="workspace">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Production Possibilities Frontier: Consumption vs. Capital Goods</div>
+              <div class="card-sub">Drag the allocation dot along PPF₀ to explore the current consumption vs. capital investment trade-off.</div>
+            </div>
+          </div>
+          <div class="canvas-box"><canvas id="cv7" class="econ-canvas"></canvas></div>
+          <div class="hint-bar">
+            <span class="hint-accent">✋ Drag the dot along PPF₀, then raise ADP Investment vs. Debt-Service Squeeze to watch PPF₁ move!</span>
+          </div>
+        </div>
+        <div class="side-stack">
+          <div class="card">
+            <div class="sec-label">Growth &amp; Fiscal Space Controls</div>
+            <div class="slider-box">
+              <div class="slider-top"><span>Public Capital Investment (ADP)</span><span class="slider-val c-teal" id="m7AdpVal">+26</span></div>
+              <input type="range" id="m7AdpSlider" min="0" max="36" step="1" value="26" />
+            </div>
+            <div class="slider-box">
+              <div class="slider-top"><span>Debt-Service Squeeze (Interest Burden)</span><span class="slider-val c-rose" id="m7DebtVal">-6</span></div>
+              <input type="range" id="m7DebtSlider" min="0" max="24" step="1" value="6" />
+            </div>
+            <div id="m7Status" class="status-banner st-emerald"></div>
+            <div class="metrics">
+              <div class="metric"><div class="metric-k">Net Capacity Growth</div><div class="metric-v c-emerald" id="m7Growth">+28.6%</div></div>
+              <div class="metric"><div class="metric-k">PPF₀ → PPF₁ Radius</div><div class="metric-v c-teal" id="m7Rad">70 → 90</div></div>
+              <div class="metric"><div class="metric-k">Current Consumption</div><div class="metric-v c-accent" id="m7Cons">49.5</div></div>
+              <div class="metric"><div class="metric-k">Current Capital Goods</div><div class="metric-v c-amber" id="m7Cap">49.5</div></div>
+            </div>
+          </div>
+          <div class="theory-box">
+            <h4>Fiscal Policy &amp; Long-Run Growth</h4>
+            <ul>
+              <li><strong>Productive ADP:</strong> Investing in roads, ports, power, schools, and health raises total factor productivity, shifting the entire PPF outward.</li>
+              <li><strong>Interest Squeeze:</strong> When past borrowing consumes a large share of revenue (Tk 1.27 lakh crore in FY27), less fiscal space remains for development investment.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         MODEL 8: LORENZ CURVE (DISTRIBUTIVE JUSTICE)
+         ======================================================================= -->
+    <section class="model-panel" id="panel-8">
+      <div class="model-head">
+        <h1>8. Lorenz Curve: Fiscal Policy &amp; Distributive Justice</h1>
+        <p>Progressive direct taxes and targeted social transfers pull the Lorenz curve closer to the 45° equality line (lowering the Gini coefficient), while heavy reliance on regressive indirect taxes pushes it outward.</p>
+      </div>
+      <div class="workspace">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Cumulative Share of Households vs. Cumulative Share of Income</div>
+              <div class="card-sub">Hover anywhere inside the Lorenz square to inspect exact income shares before vs. after fiscal policy.</div>
+            </div>
+            <button class="btn" id="m8Reset">Reset Defaults</button>
+          </div>
+          <div class="canvas-box"><canvas id="cv8" class="econ-canvas"></canvas></div>
+          <div class="hint-bar">
+            <span class="hint-accent" id="m8HoverTxt">✋ Hover over the Lorenz square to see exact Bottom X% household income shares!</span>
+          </div>
+        </div>
+        <div class="side-stack">
+          <div class="card">
+            <div class="sec-label">Redistribution Controls</div>
+            <div class="slider-box">
+              <div class="slider-top"><span>Pre-Tax Market Inequality (p₀)</span><span class="slider-val c-amber" id="m8P0Val">2.80</span></div>
+              <input type="range" id="m8P0Slider" min="1.6" max="4.2" step="0.1" value="2.8" />
+            </div>
+            <div class="slider-box">
+              <div class="slider-top"><span>Progressive Direct Taxes &amp; Transfers</span><span class="slider-val c-teal" id="m8ProgVal">65%</span></div>
+              <input type="range" id="m8ProgSlider" min="0" max="100" step="5" value="65" />
+            </div>
+            <div class="slider-box">
+              <div class="slider-top"><span>Regressive Indirect Taxes (VAT / Customs)</span><span class="slider-val c-rose" id="m8RegVal">20%</span></div>
+              <input type="range" id="m8RegSlider" min="0" max="100" step="5" value="20" />
+            </div>
+            <div id="m8Status" class="status-banner st-emerald"></div>
+            <div class="metrics">
+              <div class="metric"><div class="metric-k">Gini Before Policy</div><div class="metric-v c-amber" id="m8G0">0.474</div></div>
+              <div class="metric"><div class="metric-k">Gini After Policy</div><div class="metric-v c-teal" id="m8G1">0.351</div></div>
+              <div class="metric"><div class="metric-k">Δ Gini (Change)</div><div class="metric-v c-emerald" id="m8Dg">-0.123</div></div>
+              <div class="metric"><div class="metric-k">Bottom 50% Share</div><div class="metric-v c-accent" id="m8B50">14.4% → 23.8%</div></div>
+            </div>
+          </div>
+          <div class="theory-box">
+            <h4>Bangladesh Tax Mix &amp; Equity</h4>
+            <ul>
+              <li><strong>Progressive Direct Taxes + Transfers:</strong> Shift the Lorenz curve inward toward the 45° equality line, reducing the Gini coefficient.</li>
+              <li><strong>Indirect Tax Caution:</strong> Bangladesh's NBR relies heavily on VAT &amp; customs duties, which take a larger share of income from poorer households (regressive).</li>
+            </ul>
+            <div class="formula-box">Gini = (p − 1) / (p + 1) &nbsp;for&nbsp; L(x) = x^p</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         BOTTOM PAGINATION BAR & DISCREET FOOTER
+         ======================================================================= -->
+    <nav class="chapter-pager" aria-label="Chapter pagination">
+      <a href="ch7-education.html" class="pager-link">← Ch. 7: Education</a>
+      <a href="index.html" class="pager-link">Back to Cover Page →</a>
+    </nav>
+
+    <footer class="page-footer">
+      <span class="credit-mark">made by Nazmus Sakib-enes-ns</span>
+    </footer>
+  </main>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script>
+    /* =========================================================================
+       1. THEME (`pf_theme`), LIGHTHOUSE EASTER EGG & CANVAS PALETTE
+       ========================================================================= */
+    function getC() {
+      const dark = document.documentElement.getAttribute("data-theme") !== "light";
+      return dark ? {
+        bg: "#0b0f14",
+        grid: "rgba(148, 163, 184, 0.12)",
+        axis: "#64748b",
+        text: "#e6edf5",
+        muted: "#94a3b8",
+        accent: "#38bdf8",
+        teal: "#2dd4bf",
+        amber: "#f59e0b",
+        rose: "#fb7185",
+        emerald: "#34d399",
+        tealFill: "rgba(20, 184, 166, 0.22)",
+        roseFill: "rgba(251, 113, 133, 0.22)",
+        amberFill: "rgba(245, 158, 11, 0.22)",
+        accentFill: "rgba(56, 189, 248, 0.20)",
+        pillBg: "rgba(15, 20, 26, 0.94)"
+      } : {
+        bg: "#fcfaf5",
+        grid: "rgba(100, 116, 139, 0.12)",
+        axis: "#475569",
+        text: "#1e293b",
+        muted: "#64748b",
+        accent: "#0284c7",
+        teal: "#0d9488",
+        amber: "#d97706",
+        rose: "#e11d48",
+        emerald: "#059669",
+        tealFill: "rgba(13, 148, 136, 0.17)",
+        roseFill: "rgba(225, 29, 72, 0.16)",
+        amberFill: "rgba(217, 119, 6, 0.16)",
+        accentFill: "rgba(2, 132, 199, 0.15)",
+        pillBg: "rgba(255, 253, 248, 0.96)"
+      };
+    }
+
+    function showToast(msg) {
+      const stack = document.getElementById("toastStack");
+      const d = document.createElement("div");
+      d.className = "toast";
+      d.textContent = msg;
+      stack.appendChild(d);
+      setTimeout(() => { d.style.opacity = "0"; d.style.transition = "opacity 220ms"; setTimeout(() => d.remove(), 230); }, 3400);
+    }
+
+    function applyTheme(t) {
+      document.documentElement.setAttribute("data-theme", t);
+      try { localStorage.setItem("pf_theme", t); } catch (e) {}
+      document.getElementById("themeIcon").textContent = t === "dark" ? "☀" : "☾";
+      document.getElementById("themeLabel").textContent = t === "dark" ? "Paper" : "Slate";
+      renderActive();
+    }
+
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+    });
+
+    const lhBtn = document.getElementById("lighthouseBtn");
+    lhBtn.addEventListener("click", () => {
+      const nav = document.getElementById("navbar");
+      nav.classList.remove("beam-sweep");
+      void nav.offsetWidth;
+      nav.classList.add("beam-sweep");
+      lhBtn.classList.add("amber-active");
+      showToast("Pure Public Good: Non-rival & Non-excludable! (Coase 1974 notes private lighthouses existed too.)");
+      setTimeout(() => lhBtn.classList.remove("amber-active"), 1500);
+    });
+
+    /* =========================================================================
+       2. HIGH-DPI CANVAS HELPERS
+       ========================================================================= */
+    function prepCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(300, Math.round(rect.width));
+      const h = Math.max(220, Math.round(rect.height));
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function ptrPos(cv, e) {
+      const r = cv.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+
+    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+    function drawPill(ctx, x, y, text, color, bg, border) {
+      ctx.save();
+      ctx.font = "700 10.5px " + getComputedStyle(document.body).getPropertyValue("--font-mono");
+      const tw = ctx.measureText(text).width;
+      const pw = tw + 11, ph = 18;
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = border || color;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(x - pw / 2, y - ph / 2, pw, ph, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, x, y + 0.5);
+      ctx.restore();
+    }
+
+    function drawArrow(ctx, x1, y1, x2, y2, color, lw = 2.2) {
+      ctx.save();
+      ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      const ang = Math.atan2(y2 - y1, x2 - x1), sz = 7;
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - sz * Math.cos(ang - 0.45), y2 - sz * Math.sin(ang - 0.45));
+      ctx.lineTo(x2 - sz * Math.cos(ang + 0.45), y2 - sz * Math.sin(ang + 0.45));
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+
+    function drawAxes(ctx, pad, w, h, C, xLbl, yLbl) {
+      const pl = { x0: pad.l, y0: pad.t, w: w - pad.l - pad.r, h: h - pad.t - pad.b };
+      ctx.fillStyle = C.bg; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = C.axis; ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      ctx.moveTo(pl.x0, pl.y0);
+      ctx.lineTo(pl.x0, pl.y0 + pl.h);
+      ctx.lineTo(pl.x0 + pl.w, pl.y0 + pl.h);
+      ctx.stroke();
+      ctx.font = "600 11.5px " + getComputedStyle(document.body).getPropertyValue("--font-sans");
+      ctx.fillStyle = C.muted; ctx.textAlign = "center";
+      ctx.fillText(xLbl, pl.x0 + pl.w / 2, pl.y0 + pl.h + 38);
+      ctx.save(); ctx.translate(18, pl.y0 + pl.h / 2); ctx.rotate(-Math.PI / 2);
+      ctx.fillText(yLbl, 0, 0); ctx.restore();
+      return pl;
+    }
+
+    /* =========================================================================
+       MODEL 1: EQUAL MARGINAL BENEFIT RULE
+       ========================================================================= */
+    const M1 = (() => {
+      const cv = document.getElementById("cv1");
+      const state = { split: 40, boost: 0, drag: false };
+      const mbP = s => 92 + state.boost - 0.8 * s;
+      const mbO = s => 14 + 0.55 * s;
+
+      function render() {
+        const C = getC();
+        const { ctx, w, h } = prepCanvas(cv);
+        const pad = { l: 58, r: 28, t: 28, b: 50 };
+        const pl = drawAxes(ctx, pad, w, h, C, "Budget Split: 0% (All Other)  →  100% (All Priority)", "Marginal Social Benefit / Taka");
+        const toX = s => pl.x0 + (s / 100) * pl.w;
+        const toY = v => pl.y0 + pl.h - (v / 120) * pl.h;
+
+        ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+        for (let v = 20; v <= 100; v += 20) {
+          ctx.beginPath(); ctx.moveTo(pl.x0, toY(v)); ctx.lineTo(pl.x0 + pl.w, toY(v)); ctx.stroke();
+        }
+
+        const optS = clamp((78 + state.boost) / 1.35, 5, 95);
+        const optMB = mbP(optS);
+        const curP = mbP(state.split), curO = mbO(state.split);
+        const dwl = 0.5 * Math.abs(curP - curO) * Math.abs(optS - state.split);
+
+        // Shade DWL triangle when off-optimal
+        if (Math.abs(state.split - optS) > 1.5) {
+          ctx.fillStyle = C.roseFill;
+          ctx.beginPath();
+          ctx.moveTo(toX(state.split), toY(curP));
+          ctx.lineTo(toX(state.split), toY(curO));
+          ctx.lineTo(toX(optS), toY(optMB));
+          ctx.closePath(); ctx.fill();
+          drawArrow(ctx, toX(state.split), toY(12), toX(optS), toY(12), C.emerald, 2.4);
+        }
+
+        // Curves
+        ctx.strokeStyle = C.teal; ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.moveTo(toX(0), toY(mbP(0))); ctx.lineTo(toX(100), toY(mbP(100))); ctx.stroke();
+        ctx.strokeStyle = C.accent; ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.moveTo(toX(0), toY(mbO(0))); ctx.lineTo(toX(100), toY(mbO(100))); ctx.stroke();
+
+        ctx.font = "700 11px " + getComputedStyle(document.body).getPropertyValue("--font-mono");
+        ctx.fillStyle = C.teal; ctx.textAlign = "left"; ctx.fillText("Priority sector (higher MB)", toX(4), toY(mbP(4)) - 10);
+        ctx.fillStyle = C.accent; ctx.textAlign = "right"; ctx.fillText("Other sectors", toX(96), toY(mbO(96)) - 10);
+
+        // Optimal split dashed line
+        ctx.save(); ctx.strokeStyle = C.emerald; ctx.setLineDash([4, 4]); ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(toX(optS), toY(optMB)); ctx.lineTo(toX(optS), toY(0)); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = C.emerald; ctx.beginPath(); ctx.arc(toX(optS), toY(optMB), 5.5, 0, Math.PI * 2); ctx.fill();
+        drawPill(ctx, toX(optS), toY(0) + 15, `Optimal (${optS.toFixed(0)}%)`, C.emerald, C.pillBg, C.emerald);
+
+        // Draggable current split line
+        ctx.save(); ctx.strokeStyle = C.amber; ctx.setLineDash([5, 3]); ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(toX(state.split), pl.y0); ctx.lineTo(toX(state.split), pl.y0 + pl.h); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = C.amber; ctx.strokeStyle = C.bg; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(toX(state.split), pl.y0 + pl.h, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        drawPill(ctx, toX(state.split), pl.y0 + 14, `Split: ${state.split}%`, C.amber, C.pillBg, C.amber);
+
+        document.getElementById("m1SplitVal").textContent = `${state.split}%`;
+        document.getElementById("m1BoostVal").textContent = (state.boost >= 0 ? "+" : "") + state.boost;
+        document.getElementById("m1MbP").textContent = curP.toFixed(1);
+        document.getElementById("m1MbO").textContent = curO.toFixed(1);
+        document.getElementById("m1Opt").textContent = optS.toFixed(1) + "%";
+        document.getElementById("m1Dwl").textContent = dwl.toFixed(1);
+
+        const st = document.getElementById("m1Status");
+        if (Math.abs(state.split - optS) <= 1.5) {
+          st.className = "status-banner st-emerald";
+          st.innerHTML = `<span>★ Optimal Split! MB_Priority = MB_Other</span><span>Zero DWL</span>`;
+        } else if (curP > curO) {
+          st.className = "status-banner st-amber";
+          st.innerHTML = `<span>MB_Priority &gt; MB_Other</span><span>Shift funds toward Priority →</span>`;
+        } else {
+          st.className = "status-banner st-rose";
+          st.innerHTML = `<span>MB_Other &gt; MB_Priority</span><span>← Shift funds toward Other</span>`;
+        }
+      }
+
+      function drag(e) {
+        const p = ptrPos(cv, e), r = cv.getBoundingClientRect();
+        state.split = Math.round(clamp(((p.x - 58) / (r.width - 86)) * 100, 5, 95));
+        document.getElementById("m1SplitSlider").value = state.split;
+        render();
+      }
+      cv.addEventListener("pointerdown", e => { state.drag = true; cv.setPointerCapture(e.pointerId); drag(e); });
+      cv.addEventListener("pointermove", e => { if (state.drag) drag(e); });
+      cv.addEventListener("pointerup", () => { state.drag = false; });
+
+      document.getElementById("m1SplitSlider").addEventListener("input", e => { state.split = Number(e.target.value); render(); });
+      document.getElementById("m1BoostSlider").addEventListener("input", e => { state.boost = Number(e.target.value); render(); });
+      document.getElementById("m1Snap").addEventListener("click", () => {
+        state.split = Math.round(clamp((78 + state.boost) / 1.35, 5, 95));
+        document.getElementById("m1SplitSlider").value = state.split;
+        render();
+      });
+      return { render };
+    })();
+
+    /* =========================================================================
+       MODEL 2: KEYNESIAN CROSS (DEFICIT SPENDING & MULTIPLIER)
+       ========================================================================= */
+    const M2 = (() => {
+      const cv = document.getElementById("cv2");
+      const state = { dg: 12, mpc: 0.75, steps: 0, animId: null };
+      const Yf = 88;
+
+      function render() {
+        const C = getC();
+        const { ctx, w, h } = prepCanvas(cv);
+        const pad = { l: 58, r: 28, t: 28, b: 50 };
+        const pl = drawAxes(ctx, pad, w, h, C, "National Income (Y) →", "Aggregate Expenditure (AE) →");
+        const maxV = 120;
+        const toX = v => pl.x0 + (v / maxV) * pl.w;
+        const toY = v => pl.y0 + pl.h - (v / maxV) * pl.h;
+
+        const a0 = 40 * (1 - state.mpc); // Fixes Y0 = 40 cleanly for any MPC
+        const ae0 = y => a0 + state.mpc * y;
+        const ae1 = y => a0 + state.dg + state.mpc * y;
+        const k = 1 / (1 - state.mpc);
+        const Y0 = 40, Y1 = clamp(Y0 + k * state.dg, 40, 118);
+
+        // 45-degree line
+        ctx.strokeStyle = C.muted; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(toX(0), toY(0)); ctx.lineTo(toX(118), toY(118)); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.font = "700 10.5px " + getComputedStyle(document.body).getPropertyValue("--font-mono");
+        ctx.fillStyle = C.muted; ctx.textAlign = "right"; ctx.fillText("45° (AE = Y)", toX(114), toY(115));
+
+        // AE0 and AE1
+        ctx.strokeStyle = C.axis; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(toX(0), toY(ae0(0))); ctx.lineTo(toX(115), toY(ae0(115))); ctx.stroke();
+        ctx.strokeStyle = C.teal; ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.moveTo(toX(0), toY(ae1(0))); ctx.lineTo(toX(115), toY(ae1(115))); ctx.stroke();
+
+        ctx.fillStyle = C.axis; ctx.textAlign = "right"; ctx.fillText("AE₀ = C + I + G", toX(114), toY(ae0(114)) + 14);
+        ctx.fillStyle = C.teal; ctx.fillText("AE₁ (with deficit spending)", toX(114), toY(ae1(114)) - 8);
+
+        // Vertical shift arrow ΔG
+        if (state.dg > 0.5) {
+          drawArrow(ctx, toX(10), toY(ae0(10)), toX(10), toY(ae1(10)), C.amber, 2.2);
+          drawPill(ctx, toX(22), toY((ae0(10) + ae1(10)) / 2), `ΔG=+${state.dg}`, C.amber, C.pillBg, C.amber);
+        }
+
+        // Cobweb staircase animation
+        if (state.steps > 0 && state.dg > 0.5) {
+          ctx.strokeStyle = C.amber; ctx.lineWidth = 1.8;
+          ctx.beginPath();
+          let cy = Y0;
+          ctx.moveTo(toX(cy), toY(cy));
+          for (let s = 0; s < state.steps; s++) {
+            const nextAE = ae1(cy);
+            ctx.lineTo(toX(cy), toY(nextAE));
+            ctx.lineTo(toX(nextAE), toY(nextAE));
+            cy = nextAE;
+          }
+          ctx.stroke();
+        }
+
+        // Projections Y0, Y1, Yf
+        ctx.save(); ctx.setLineDash([4, 4]); ctx.lineWidth = 1.4;
+        ctx.strokeStyle = C.amber;
+        ctx.beginPath(); ctx.moveTo(toX(Y0), toY(Y0)); ctx.lineTo(toX(Y0), toY(0)); ctx.stroke();
+        ctx.strokeStyle = C.teal;
+        ctx.beginPath(); ctx.moveTo(toX(Y1), toY(Y1)); ctx.lineTo(toX(Y1), toY(0)); ctx.stroke();
+        ctx.strokeStyle = C.emerald;
+        ctx.beginPath(); ctx.moveTo(toX(Yf), pl.y0); ctx.lineTo(toX(Yf), toY(0)); ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = C.amber; ctx.beginPath(); ctx.arc(toX(Y0), toY(Y0), 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = C.teal; ctx.beginPath(); ctx.arc(toX(Y1), toY(Y1), 5.5, 0, Math.PI * 2); ctx.fill();
+        drawPill(ctx, toX(Y0), toY(0) + 15, `Y₀=${Y0}`, C.amber, C.pillBg, C.amber);
+        drawPill(ctx, toX(Y1), toY(0) + 15, `Y₁=${Y1.toFixed(0)}`, C.teal, C.pillBg, C.teal);
+        drawPill(ctx, toX(Yf), pl.y0 + 14, `Y_f=${Yf}`, C.emerald, C.pillBg, C.emerald);
+
+        document.getElementById("m2DgVal").textContent = `+${state.dg.toFixed(1)}`;
+        document.getElementById("m2MpcVal").textContent = state.mpc.toFixed(2);
+        document.getElementById("m2K").textContent = k.toFixed(2) + "×";
+        document.getElementById("m2Dy").textContent = `+${(k * state.dg).toFixed(1)}`;
+        document.getElementById("m2Y0").textContent = Y0.toFixed(1);
+        document.getElementById("m2Y1").textContent = Y1.toFixed(1);
+        document.getElementById("m2Formula").textContent = `k = 1 / (1 − ${state.mpc.toFixed(2)}) = ${k.toFixed(2)}  |  ΔY = ${k.toFixed(2)} × ${state.dg.toFixed(1)} = +${(k * state.dg).toFixed(1)}`;
+
+        const st = document.getElementById("m2Status");
+        if (Math.abs(Y1 - Yf) <= 2) {
+          st.className = "status-banner st-emerald";
+          st.innerHTML = `<span>★ Recession Gap Closed (Y₁ ≈ Y_f)</span><span>Full Employment</span>`;
+        } else if (Y1 < Yf) {
+          st.className = "status-banner st-amber";
+          st.innerHTML = `<span>Recession Gap Remains</span><span>Need +${((Yf - Y1) / k).toFixed(1)} more ΔG</span>`;
+        } else {
+          st.className = "status-banner st-rose";
+          st.innerHTML = `<span>Overshot Y_f (Inflationary Pressure)</span><span>Y₁ &gt; Y_f</span>`;
+        }
+      }
+
+      document.getElementById("m2DgSlider").addEventListener("input", e => { state.dg = Number(e.target.value); state.steps = 0; render(); });
+      document.getElementById("m2MpcSlider").addEventListener("input", e => { state.mpc = Number(e.target.value); state.steps = 0; render(); });
+      document.getElementById("m2SnapYf").addEventListener("click", () => {
+        const req = clamp((Yf - 40) * (1 - state.mpc), 0, 24);
+        state.dg = Math.round(req * 2) / 2;
+        document.getElementById("m2DgSlider").value = state.dg;
+        render();
+      });
+      document.getElementById("m2AnimBtn").addEventListener("click", () => {
+        if (state.animId) clearInterval(state.animId);
+        state.steps = 0; render();
+        state.animId = setInterval(() => {
+          state.steps++; render();
+          if (state.steps >= 7) clearInterval(state.animId);
+        }, 260);
+      });
+      return { render };
+    })();
+
+    /* =========================================================================
+       MODEL 3: LOANABLE FUNDS MARKET (CROWDING OUT)
+       ========================================================================= */
+    const M3 = (() => {
+      const cv = document.getElementById("cv3");
+      const state = { db: 24, slump: false, foreign: false };
+
+      function render() {
+        const C = getC();
+        const { ctx, w, h } = prepCanvas(cv);
+        const pad = { l: 58, r: 28, t: 28, b: 50 };
+        const pl = drawAxes(ctx, pad, w, h, C, "Loanable Funds (Quantity) →", "Interest Rate (r %) →");
+        const maxQ = 100, maxR = 18;
+        const toX = q => pl.x0 + (q / maxQ) * pl.w;
+        const toY = r => pl.y0 + pl.h - (r / maxR) * pl.h;
+
+        // Demand: r = 18 - 0.2*Q; Supply: Normal r = 3 + 0.1*Q (flat slump: r = 7 + 0.02*Q)
+        const sInt = state.slump ? 7.0 : 3.0;
+        const sSlp = state.slump ? 0.02 : 0.10;
+        const dInt = 18.0, dSlp = 0.20;
+        const effDb = state.foreign ? 0 : state.db;
+
+        const Q0 = (dInt - sInt) / (dSlp + sSlp);
+        const r0 = dInt - dSlp * Q0;
+        const Q1 = (dInt + dSlp * effDb - sInt) / (dSlp + sSlp);
+        const r1 = sInt + sSlp * Q1;
+        const Qfirms = (dInt - r1) / dSlp;
+        const crowdedOut = Math.max(0, Q0 - Qfirms);
+
+        // Shade Crowding Out band (Qfirms .. Q0)
+        if (crowdedOut > 0.5) {
+          ctx.fillStyle = C.amberFill;
+          ctx.fillRect(toX(Qfirms), toY(r1), toX(Q0) - toX(Qfirms), toY(0) - toY(r1));
+          drawArrow(ctx, toX(Q0), toY(2.2), toX(Qfirms), toY(2.2), C.amber, 2.4);
+          drawPill(ctx, toX((Qfirms + Q0) / 2), toY(3.8), "Crowding Out", C.amber, C.pillBg, C.amber);
+        }
+
+        // Supply of savings
+        ctx.strokeStyle = C.teal; ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.moveTo(toX(0), toY(sInt)); ctx.lineTo(toX(95), toY(sInt + sSlp * 95)); ctx.stroke();
+        // Demand (firms)
+        ctx.strokeStyle = C.accent; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(toX(0), toY(dInt)); ctx.lineTo(toX(90), toY(0)); ctx.stroke();
+        // Demand + Gov borrowing
+        if (effDb > 0) {
+          ctx.strokeStyle = C.rose; ctx.lineWidth = 2.8;
+          ctx.beginPath(); ctx.moveTo(toX(effDb), toY(dInt)); ctx.lineTo(toX(Math.min(100, 90 + effDb)), toY(Math.max(0, dInt - dSlp * (Math.min(100, 90 + effDb) - effDb)))); ctx.stroke();
+        }
+
+        ctx.font = "700 10.5px " + getComputedStyle(document.body).getPropertyValue("--font-mono");
+        ctx.fillStyle = C.teal; ctx.textAlign = "right"; ctx.fillText("Supply of savings", toX(95), toY(sInt + sSlp * 95) - 8);
+        ctx.fillStyle = C.accent; ctx.textAlign = "left"; ctx.fillText("Demand (firms)", toX(4), toY(dInt) + 14);
+        if (effDb > 0) { ctx.fillStyle = C.rose; ctx.fillText("Demand + Gov't borrowing", toX(effDb + 2), toY(dInt) + 14); }
+
+        // Dashed projections r0, r1, Q0, Q1, Qfirms
+        ctx.save(); ctx.setLineDash([4, 4]); ctx.lineWidth = 1.3;
+        ctx.strokeStyle = C.accent;
+        ctx.beginPath(); ctx.moveTo(pl.x0, toY(r0)); ctx.lineTo(toX(Q0), toY(r0)); ctx.lineTo(toX(Q0), toY(0)); ctx.stroke();
+        if (effDb > 0) {
+          ctx.strokeStyle = C.rose;
+          ctx.beginPath(); ctx.moveTo(pl.x0, toY(r1)); ctx.lineTo(toX(Q1), toY(r1)); ctx.lineTo(toX(Q1), toY(0)); ctx.stroke();
+          ctx.strokeStyle = C.amber;
+          ctx.beginPath(); ctx.moveTo(toX(Qfirms), toY(r1)); ctx.lineTo(toX(Qfirms), toY(0)); ctx.stroke();
+        }
+        ctx.restore();
+
+        ctx.fillStyle = C.accent; ctx.beginPath(); ctx.arc(toX(Q0), toY(r0), 5, 0, Math.PI * 2); ctx.fill();
+        drawPill(ctx, pl.x0 - 22, toY(r0), `r₀=${r0.toFixed(1)}%`, C.accent, C.pillBg, C.accent);
+        drawPill(ctx, toX(Q0), toY(0) + 15, "Q₀", C.accent, C.pillBg, C.accent);
+        if (effDb > 0) {
+          ctx.fillStyle = C.rose; ctx.beginPath(); ctx.arc(toX(Q1), toY(r1), 5.5, 0, Math.PI * 2); ctx.fill();
+          drawPill(ctx, pl.x0 - 22, toY(r1), `r₁=${r1.toFixed(1)}%`, C.rose, C.pillBg, C.rose);
+          drawPill(ctx, toX(Q1), toY(0) + 15, "Q₁", C.rose, C.pillBg, C.rose);
+          drawPill(ctx, toX(Qfirms), toY(0) + 15, "Q_firms", C.amber, C.pillBg, C.amber);
+        }
+
+        document.getElementById("m3DbVal").textContent = `+${state.db}`;
+        document.getElementById("m3R").textContent = `${r0.toFixed(1)}% → ${r1.toFixed(1)}%`;
+        document.getElementById("m3Qf").textContent = `${Q0.toFixed(1)} → ${Qfirms.toFixed(1)}`;
+        document.getElementById("m3Co").textContent = `${crowdedOut.toFixed(1)} units`;
+        document.getElementById("m3Q1").textContent = `${Q1.toFixed(1)} units`;
+
+        const st = document.getElementById("m3Status");
+        if (state.foreign) {
+          st.className = "status-banner st-accent";
+          st.innerHTML = `<span>Foreign Borrowing: Zero Domestic Crowding Out</span><span>FX / Repayment Risk ↑</span>`;
+        } else if (state.slump) {
+          st.className = "status-banner st-emerald";
+          st.innerHTML = `<span>Slump (Idle Savings): Minimal Crowding Out</span><span>r rises only +${(r1 - r0).toFixed(1)}%</span>`;
+        } else {
+          st.className = "status-banner st-rose";
+          st.innerHTML = `<span>Firms Borrow Less at r₁ (${r1.toFixed(1)}%)</span><span>Crowded Out: ${crowdedOut.toFixed(1)}</span>`;
+        }
+      }
+
+      document.getElementById("m3DbSlider").addEventListener("input", e => { state.db = Number(e.target.value); render(); });
+      document.getElementById("m3NormBtn").addEventListener("click", () => { state.slump = false; document.getElementById("m3NormBtn").classList.add("active"); document.getElementById("m3SlumpBtn").classList.remove("active"); render(); });
+      document.getElementById("m3SlumpBtn").addEventListener("click", () => { state.slump = true; document.getElementById("m3SlumpBtn").classList.add("active"); document.getElementById("m3NormBtn").classList.remove("active"); render(); });
+      document.getElementById("m3ForeignCheck").addEventListener("change", e => { state.foreign = e.target.checked; render(); });
+      return { render };
+    })();
+
+    /* =========================================================================
+       MODEL 4: ANNUAL VS. CYCLICAL BALANCE
+       ========================================================================= */
+    const M4 = (() => {
+      const cv = document.getElementById("cv4");
+      const state = { mode: "both", t: 75, amp: 32, drag: false };
+
+      function render() {
+        const C = getC();
+        const { ctx, w, h } = prepCanvas(cv);
+        const pad = { l: 58, r: 26, t: 28, b: 50 };
+        const pl = drawAxes(ctx, pad, w, h, C, "Time (Business Cycle: Boom → Slump → Recovery) →", "Taka (Index) →");
+        const toX = p => pl.x0 + (p / 100) * pl.w;
+        const toY = v => pl.y0 + pl.h - ((v - 40) / 120) * pl.h;
+        const rev = p => 100 + state.amp * Math.sin((p / 100) * Math.PI * 2);
+
+        // Shaded Surplus (boom) & Deficit (slump) for Cyclical Balance
+        if (state.mode !== "ann") {
+          // Surplus 0..50
+          ctx.fillStyle = C.tealFill;
+          ctx.beginPath(); ctx.moveTo(toX(0), toY(100));
+          for (let p = 0; p <= 50; p++) ctx.lineTo(toX(p), toY(rev(p)));
+          ctx.lineTo(toX(50), toY(100)); ctx.closePath(); ctx.fill();
+          // Deficit 50..100
+          ctx.fillStyle = C.roseFill;
+          ctx.beginPath(); ctx.moveTo(toX(50), toY(100));
+          for (let p = 50; p <= 100; p++) ctx.lineTo(toX(p), toY(rev(p)));
+          ctx.lineTo(toX(100), toY(100)); ctx.closePath(); ctx.fill();
+
+          drawPill(ctx, toX(25), toY(100 + state.amp * 0.45), "Surplus (boom)", C.teal, C.pillBg, C.teal);
+          drawPill(ctx, toX(75), toY(100 - state.amp * 0.45), "Deficit (slump)", C.rose, C.pillBg, C.rose);
+        }
+
+        // Revenue Sine Wave
+        ctx.strokeStyle = C.accent; ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        for (let p = 0; p <= 100; p++) { p === 0 ? ctx.moveTo(toX(p), toY(rev(p))) : ctx.lineTo(toX(p), toY(rev(p))); }
+        ctx.stroke();
+
+        // Cyclical steady spending line
+        if (state.mode !== "ann") {
+          ctx.strokeStyle = C.teal; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(toX(0), toY(100)); ctx.lineTo(toX(100), toY(100)); ctx.stroke();
+        }
+        // Annual dashed spending tracking revenue
+        if (state.mode !== "cyc") {
+          ctx.save(); ctx.strokeStyle = C.rose; ctx.lineWidth = 2.4; ctx.setLineDash([6, 4]);
+          ctx.beginPath();
+          for (let p = 0; p <= 100; p++) { p === 0 ? ctx.moveTo(toX(p), toY(rev(p) - 2)) : ctx.lineTo(toX(p), toY(rev(p) - 2)); }
+          ctx.stroke(); ctx.restore();
+        }
+
+        // Time Scrubber
+        const curRev = rev(state.t);
+        ctx.save(); ctx.strokeStyle = C.amber; ctx.lineWidth = 2; ctx.setLineDash([4, 3]);
+        ctx.beginPath(); ctx.moveTo(toX(state.t), pl.y0); ctx.lineTo(toX(state.t), pl.y0 + pl.h); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = C.amber; ctx.strokeStyle = C.bg; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(toX(state.t), toY(curRev), 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        const isBoom = curRev >= 100;
+        document.getElementById("m4TimeVal").textContent = `t = ${state.t}% (${isBoom ? "Boom" : "Slump"})`;
+        document.getElementById("m4AmpVal").textContent = `±${state.amp}%`;
+        document.getElementById("m4Rev").textContent = curRev.toFixed(1);
+        document.getElementById("m4Cyc").textContent = "100.0";
+        document.getElementById("m4Ann").textContent = curRev.toFixed(1);
+        const bal = curRev - 100;
+        document.getElementById("m4Bal").textContent = `${bal >= 0 ? "+" : ""}${bal.toFixed(1)} (${bal >= 0 ? "Surplus" : "Deficit"})`;
+
+        const st = document.getElementById("m4Status");
+        st.className = isBoom ? "status-banner st-emerald" : "status-banner st-rose";
+        st.innerHTML = isBoom
+          ? `<span>Boom Phase: Cyclical saves surplus</span><span>Annual over-spends (pro-cyclical)</span>`
+          : `<span>Slump Phase: Cyclical supports demand</span><span>Annual cuts spending (pro-cyclical!)</span>`;
+      }
+
+      function drag(e) {
+        const p = ptrPos(cv, e), r = cv.getBoundingClientRect();
+        state.t = Math.round(clamp(((p.x - 58) / (r.width - 84)) * 100, 0, 100));
+        document.getElementById("m4TimeSlider").value = state.t;
+        render();
+      }
+      cv.addEventListener("pointerdown", e => { state.drag = true; cv.setPointerCapture(e.pointerId); drag(e); });
+      cv.addEventListener("pointermove", e => { if (state.drag) drag(e); });
+      cv.addEventListener("pointerup", () => { state.drag = false; });
+
+      document.querySelectorAll("[data-m4mode]").forEach(b => b.addEventListener("click", () => {
+        document.querySelectorAll("[data-m4mode]").forEach(x => x.classList.remove("active"));
+        b.classList.add("active"); state.mode = b.dataset.m4mode; render();
+      }));
+      document.getElementById("m4TimeSlider").addEventListener("input", e => { state.t = Number(e.target.value); render(); });
+      document.getElementById("m4AmpSlider").addEventListener("input", e => { state.amp = Number(e.target.value); render(); });
+      return { render };
+    })();
+
+    /* =========================================================================
+       MODEL 5: BALANCED BUDGET MULTIPLIER
+       ========================================================================= */
+    const M5 = (() => {
+      const cv = document.getElementById("cv5");
+      const state = { mpc: 0.80, del: 100 };
+
+      function render() {
+        const C = getC();
+        const { ctx, w, h } = prepCanvas(cv);
+        const pad = { l: 64, r: 28, t: 36, b: 48 };
+        const pl = { x0: pad.l, y0: pad.t, w: w - pad.l - pad.r, h: h - pad.t - pad.b };
+        ctx.fillStyle = C.bg; ctx.fillRect(0, 0, w, h);
+
+        const ks = 1 / (1 - state.mpc), kt = -state.mpc / (1 - state.mpc);
+        const is = state.del * ks, it = state.del * kt, net = is + it;
+        const maxAbs = Math.max(600, Math.abs(is) * 1.18);
+        const zeroY = pl.y0 + pl.h * 0.56;
+        const scale = (pl.h * 0.44) / maxAbs;
+
+        // Zero baseline
+        ctx.strokeStyle = C.axis; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(pl.x0, zeroY); ctx.lineTo(pl.x0 + pl.w, zeroY); ctx.stroke();
+        ctx.font = "600 10.5px " + getComputedStyle(document.body).getPropertyValue("--font-mono");
+        ctx.fillStyle = C.muted; ctx.textAlign = "right"; ctx.fillText("0", pl.x0 - 10, zeroY + 4);
+
+        const bars = [
+          { lbl: `Spend +${state.del}`, val: is, col: C.teal },
+          { lbl: `Tax +${state.del}`, val: it, col: C.rose },
+          { lbl: "Net (Balanced)", val: net, col: C.amber }
+        ];
+        const step = pl.w / 3, bw = Math.min(96, step * 0.55);
+
+        bars.forEach((b, idx) => {
+          const bx = pl.x0 + idx * step + (step - bw) / 2;
+          const bh = Math.abs(b.val) * scale;
+          const by = b.val >= 0 ? zeroY - bh : zeroY;
+          ctx.fillStyle = b.col; ctx.globalAlpha = 0.88;
+          ctx.beginPath(); ctx.roundRect(bx, by, bw, bh, 5); ctx.fill();
+          ctx.globalAlpha = 1;
+
+          const valTxt = `${b.val >= 0 ? "+" : ""}${b.val.toFixed(0)} Tk cr`;
+          drawPill(ctx, bx + bw / 2, b.val >= 0 ? by - 14 : by + bh + 14, valTxt, b.col, C.pillBg, b.col);
+          ctx.font = "700 11.5px " + getComputedStyle(document.body).getPropertyValue("--font-sans");
+          ctx.fillStyle = C.text; ctx.textAlign = "center";
+          ctx.fillText(b.lbl, bx + bw / 2, pl.y0 + pl.h + 26);
+        });
+
+        document.getElementById("m5MpcVal").textContent = state.mpc.toFixed(2);
+        document.getElementById("m5DelVal").textContent = `${state.del} Tk cr`;
+        document.getElementById("m5Ks").textContent = `+${ks.toFixed(2)}`;
+        document.getElementById("m5Kt").textContent = `${kt.toFixed(2)}`;
+        document.getElementById("m5Is").textContent = `+${is.toFixed(0)} Tk cr`;
+        document.getElementById("m5It").textContent = `${it.toFixed(0)} Tk cr`;
+        document.getElementById("m5Proof").textContent = `1/(1−${state.mpc.toFixed(2)}) + (−${state.mpc.toFixed(2)})/(1−${state.mpc.toFixed(2)}) = ${ks.toFixed(2)} ${kt.toFixed(2)} = +1.00`;
+        document.getElementById("m5Status").innerHTML = `<span>★ Net Income Effect = +${net.toFixed(0)} Tk cr</span><span>Multiplier = 1.00 Always</span>`;
+      }
+
+      function setPre(mpc, del, id) {
+        state.mpc = mpc; state.del = del;
+        document.getElementById("m5MpcSlider").value = mpc;
+        document.getElementById("m5DelSlider").value = del;
+        ["m5Pre1", "m5Pre2", "m5Pre3"].forEach(k => document.getElementById(k).classList.toggle("active", k === id));
+        render();
+      }
+      document.getElementById("m5Pre1").addEventListener("click", () => setPre(0.80, 100, "m5Pre1"));
+      document.getElementById("m5Pre2").addEventListener("click", () => setPre(0.75, 200, "m5Pre2"));
+      document.getElementById("m5Pre3").addEventListener("click", () => setPre(0.50, 200, "m5Pre3"));
+      document.getElementById("m5MpcSlider").addEventListener("input", e => { state.mpc = Number(e.target.value); render(); });
+      document.getElementById("m5DelSlider").addEventListener("input", e => { state.del = Number(e.target.value); render(); });
+      return { render };
+    })();
+
+    /* =========================================================================
+       MODEL 6: AD–AS MODEL (CLOSING A RECESSION GAP)
+       ========================================================================= */
+    const M6 = (() => {
+      const cv = document.getElementById("cv6");
+      const state = { shift: 22, srasSlope: 0.70, animId: null };
+      const Yf = 70;
+
+      function render() {
+        const C = getC();
+        const { ctx, w, h } = prepCanvas(cv);
+        const pad = { l: 58, r: 28, t: 28, b: 50 };
+        const pl = drawAxes(ctx, pad, w, h, C, "Real Output (Y) →", "Price Level (P) →");
+        const toX = v => pl.x0 + (v / 110) * pl.w;
+        const toY = v => pl.y0 + pl.h - (v / 115) * pl.h;
+
+        // SRAS: P = 10 + m*Y; AD0: P = 94 - 0.8*Y; AD1: P = 94 + shift - 0.8*Y
+        const m = state.srasSlope;
+        const Y0 = (94 - 10) / (0.8 + m), P0 = 10 + m * Y0;
+        const Y1 = clamp((94 + state.shift - 10) / (0.8 + m), 15, 105), P1 = 10 + m * Y1;
+
+        // Gap shading along horizontal axis
+        if (Y1 < Yf - 1) {
+          ctx.fillStyle = C.amberFill;
+          ctx.fillRect(toX(Y1), pl.y0 + pl.h - 14, toX(Yf) - toX(Y1), 14);
+        } else if (Y1 > Yf + 1) {
+          ctx.fillStyle = C.roseFill;
+          ctx.fillRect(toX(Yf), pl.y0 + pl.h - 14, toX(Y1) - toX(Yf), 14);
+        }
+
+        // LRAS
+        ctx.strokeStyle = C.text; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(toX(Yf), pl.y0); ctx.lineTo(toX(Yf), pl.y0 + pl.h); ctx.stroke();
+        drawPill(ctx, toX(Yf), pl.y0 + 14, `LRAS (Y_f=${Yf})`, C.text, C.pillBg, C.text);
+
+        // SRAS, AD0, AD1
+        ctx.save(); ctx.beginPath(); ctx.rect(pl.x0, pl.y0, pl.w, pl.h); ctx.clip();
+        ctx.strokeStyle = C.amber; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(toX(5), toY(10 + m * 5)); ctx.lineTo(toX(105), toY(10 + m * 105)); ctx.stroke();
+        ctx.strokeStyle = C.axis; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(toX(5), toY(90)); ctx.lineTo(toX(105), toY(10)); ctx.stroke();
+        ctx.strokeStyle = C.teal; ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.moveTo(toX(5), toY(90 + state.shift)); ctx.lineTo(toX(105), toY(10 + state.shift)); ctx.stroke();
+        ctx.restore();
+
+        // Projections
+        ctx.save(); ctx.setLineDash([4, 4]); ctx.lineWidth = 1.3;
+        ctx.strokeStyle = C.axis;
+        ctx.beginPath(); ctx.moveTo(pl.x0, toY(P0)); ctx.lineTo(toX(Y0), toY(P0)); ctx.lineTo(toX(Y0), toY(0)); ctx.stroke();
+        ctx.strokeStyle = C.teal;
+        ctx.beginPath(); ctx.moveTo(pl.x0, toY(P1)); ctx.lineTo(toX(Y1), toY(P1)); ctx.lineTo(toX(Y1), toY(0)); ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = C.axis; ctx.beginPath(); ctx.arc(toX(Y0), toY(P0), 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = C.teal; ctx.beginPath(); ctx.arc(toX(Y1), toY(P1), 5.5, 0, Math.PI * 2); ctx.fill();
+        drawPill(ctx, toX(Y0), toY(0) + 15, `Y₀=${Y0.toFixed(0)}`, C.muted, C.pillBg, C.axis);
+        drawPill(ctx, toX(Y1), toY(0) + 15, `Y₁=${Y1.toFixed(0)}`, C.teal, C.pillBg, C.teal);
+
+        document.getElementById("m6ShiftVal").textContent = (state.shift >= 0 ? "+" : "") + state.shift;
+        document.getElementById("m6SlopeVal").textContent = `${m.toFixed(2)} (${m < 0.5 ? "Flat Keynesian" : m > 1.1 ? "Steep Classical" : "Moderate"})`;
+        document.getElementById("m6Y").textContent = `${Y0.toFixed(1)} → ${Y1.toFixed(1)}`;
+        document.getElementById("m6P").textContent = `${P0.toFixed(1)} → ${P1.toFixed(1)}`;
+        document.getElementById("m6Dy").textContent = `${(Y1 - Y0) >= 0 ? "+" : ""}${(Y1 - Y0).toFixed(1)}`;
+        document.getElementById("m6Dp").textContent = `${(P1 - P0) >= 0 ? "+" : ""}${(P1 - P0).toFixed(1)}`;
+
+        const st = document.getElementById("m6Status");
+        if (Math.abs(Y1 - Yf) <= 1.5) {
+          st.className = "status-banner st-emerald";
+          st.innerHTML = `<span>★ Recession Gap Closed (Y₁ ≈ Y_f)</span><span>Price Level: ${P1.toFixed(1)}</span>`;
+        } else if (Y1 < Yf) {
+          st.className = "status-banner st-amber";
+          st.innerHTML = `<span>Recessionary Gap (${(Yf - Y1).toFixed(1)} below Y_f)</span><span>Expand AD</span>`;
+        } else {
+          st.className = "status-banner st-rose";
+          st.innerHTML = `<span>Inflationary Gap (+${(Y1 - Yf).toFixed(1)} above Y_f)</span><span>High Inflation Risk!</span>`;
+        }
+      }
+
+      document.getElementById("m6ShiftSlider").addEventListener("input", e => { state.shift = Number(e.target.value); render(); });
+      document.getElementById("m6SlopeSlider").addEventListener("input", e => { state.srasSlope = Number(e.target.value); render(); });
+      document.getElementById("m6SnapYf").addEventListener("click", () => {
+        const req = Math.round(clamp(Yf * (0.8 + state.srasSlope) - 84, -20, 42));
+        state.shift = req; document.getElementById("m6ShiftSlider").value = req; render();
+      });
+      document.getElementById("m6AnimBtn").addEventListener("click", () => {
+        if (state.animId) cancelAnimationFrame(state.animId);
+        const target = Math.round(clamp(Yf * (0.8 + state.srasSlope) - 84, 0, 42));
+        const t0 = performance.now(), dur = 1100;
+        function step(now) {
+          const f = Math.min(1, (now - t0) / dur);
+          state.shift = Math.round(target * (1 - Math.pow(1 - f, 3)));
+          document.getElementById("m6ShiftSlider").value = state.shift;
+          render();
+          if (f < 1) state.animId = requestAnimationFrame(step);
+        }
+        state.animId = requestAnimationFrame(step);
+      });
+      return { render };
+    })();
+
+    /* =========================================================================
+       MODEL 7: PUBLIC INVESTMENT & PPF SHIFT
+       ========================================================================= */
+    const M7 = (() => {
+      const cv = document.getElementById("cv7");
+      const state = { adp: 26, debt: 6, angle: Math.PI / 4, drag: false };
+      const r0 = 70;
+
+      function render() {
+        const C = getC();
+        const { ctx, w, h } = prepCanvas(cv);
+        const pad = { l: 58, r: 28, t: 28, b: 50 };
+        const pl = drawAxes(ctx, pad, w, h, C, "Consumption Goods →", "Capital Goods (Infrastructure) →");
+        const toX = v => pl.x0 + (v / 115) * pl.w;
+        const toY = v => pl.y0 + pl.h - (v / 115) * pl.h;
+
+        const r1 = clamp(r0 + state.adp - state.debt, 56, 108);
+
+        function drawArc(rad, col, lw, fill) {
+          ctx.beginPath();
+          for (let i = 0; i <= 60; i++) {
+            const th = (Math.PI / 2) * (i / 60);
+            const sx = toX(rad * Math.cos(th)), sy = toY(rad * Math.sin(th));
+            i === 0 ? ctx.moveTo(sx, sy) : ctx.lineTo(sx, sy);
+          }
+          ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.stroke();
+          if (fill) {
+            ctx.lineTo(toX(0), toY(0)); ctx.closePath();
+            ctx.fillStyle = fill; ctx.fill();
+          }
+        }
+
+        drawArc(r1, C.teal, 3, C.tealFill);
+        drawArc(r0, C.axis, 2.4, null);
+
+        // Growth arrow along current angle
+        const c0 = r0 * Math.cos(state.angle), k0 = r0 * Math.sin(state.angle);
+        const c1 = r1 * Math.cos(state.angle), k1 = r1 * Math.sin(state.angle);
+        if (Math.abs(r1 - r0) > 2) drawArrow(ctx, toX(c0), toY(k0), toX(c1), toY(k1), C.emerald, 2.5);
+
+        ctx.fillStyle = C.amber; ctx.strokeStyle = C.bg; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(toX(c0), toY(k0), 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        drawPill(ctx, toX(r0 * 0.72), toY(r0 * 0.72) + 18, "PPF₀", C.muted, C.pillBg, C.axis);
+        drawPill(ctx, toX(r1 * 0.72) + 22, toY(r1 * 0.72) - 10, "PPF₁", C.teal, C.pillBg, C.teal);
+
+        const growthPct = ((r1 - r0) / r0) * 100;
+        document.getElementById("m7AdpVal").textContent = `+${state.adp}`;
+        document.getElementById("m7DebtVal").textContent = `-${state.debt}`;
+        document.getElementById("m7Growth").textContent = `${growthPct >= 0 ? "+" : ""}${growthPct.toFixed(1)}%`;
+        document.getElementById("m7Rad").textContent = `${r0} → ${r1.toFixed(0)}`;
+        document.getElementById("m7Cons").textContent = c0.toFixed(1);
+        document.getElementById("m7Cap").textContent = k0.toFixed(1);
+
+        const st = document.getElementById("m7Status");
+        st.className = growthPct >= 0 ? "status-banner st-emerald" : "status-banner st-rose";
+        st.innerHTML = growthPct >= 0
+          ? `<span>Productive Capacity Expands Outward</span><span>+${growthPct.toFixed(1)}% Growth</span>`
+          : `<span>Debt Squeeze Erodes Capital Stock</span><span>${growthPct.toFixed(1)}% Contraction</span>`;
+      }
+
+      function drag(e) {
+        const p = ptrPos(cv, e), r = cv.getBoundingClientRect();
+        const vx = Math.max(1, p.x - 58), vy = Math.max(1, r.height - 50 - p.y);
+        state.angle = clamp(Math.atan2(vy, vx), 0.15, Math.PI / 2 - 0.15);
+        render();
+      }
+      cv.addEventListener("pointerdown", e => { state.drag = true; cv.setPointerCapture(e.pointerId); drag(e); });
+      cv.addEventListener("pointermove", e => { if (state.drag) drag(e); });
+      cv.addEventListener("pointerup", () => { state.drag = false; });
+
+      document.getElementById("m7AdpSlider").addEventListener("input", e => { state.adp = Number(e.target.value); render(); });
+      document.getElementById("m7DebtSlider").addEventListener("input", e => { state.debt = Number(e.target.value); render(); });
+      return { render };
+    })();
+
+    /* =========================================================================
+       MODEL 8: LORENZ CURVE (DISTRIBUTIVE JUSTICE)
+       ========================================================================= */
+    const M8 = (() => {
+      const cv = document.getElementById("cv8");
+      const state = { p0: 2.8, prog: 65, reg: 20, hoverX: 0.50 };
+
+      function render() {
+        const C = getC();
+        const { ctx, w, h } = prepCanvas(cv);
+        const pad = { l: 58, r: 28, t: 28, b: 50 };
+        const pl = drawAxes(ctx, pad, w, h, C, "Cumulative Share of Households (0.0 → 1.0)", "Cumulative Share of Income (0.0 → 1.0)");
+        const size = Math.min(pl.w, pl.h);
+        const ox = pl.x0 + (pl.w - size) / 2;
+        const toX = v => ox + v * size;
+        const toY = v => pl.y0 + size - v * size;
+
+        // Square frame & 45° equality line
+        ctx.strokeStyle = C.border || C.axis; ctx.lineWidth = 1.4;
+        ctx.strokeRect(ox, pl.y0, size, size);
+        ctx.save(); ctx.strokeStyle = C.muted; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(toX(0), toY(0)); ctx.lineTo(toX(1), toY(1)); ctx.stroke();
+        ctx.restore();
+
+        const p1 = clamp(state.p0 - (state.prog / 100) * 1.35 + (state.reg / 100) * 0.75, 1.1, 4.8);
+
+        // Shade band between before & after curves
+        ctx.fillStyle = p1 <= state.p0 ? C.tealFill : C.roseFill;
+        ctx.beginPath();
+        for (let i = 0; i <= 60; i++) { const x = i / 60; i === 0 ? ctx.moveTo(toX(x), toY(Math.pow(x, p1))) : ctx.lineTo(toX(x), toY(Math.pow(x, p1))); }
+        for (let i = 60; i >= 0; i--) { const x = i / 60; ctx.lineTo(toX(x), toY(Math.pow(x, state.p0))); }
+        ctx.closePath(); ctx.fill();
+
+        // Curves
+        ctx.strokeStyle = C.amber; ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        for (let i = 0; i <= 60; i++) { const x = i / 60; i === 0 ? ctx.moveTo(toX(x), toY(Math.pow(x, state.p0))) : ctx.lineTo(toX(x), toY(Math.pow(x, state.p0))); }
+        ctx.stroke();
+
+        ctx.strokeStyle = C.teal; ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let i = 0; i <= 60; i++) { const x = i / 60; i === 0 ? ctx.moveTo(toX(x), toY(Math.pow(x, p1))) : ctx.lineTo(toX(x), toY(Math.pow(x, p1))); }
+        ctx.stroke();
+
+        // Hover crosshair
+        const hx = state.hoverX, y0 = Math.pow(hx, state.p0), y1 = Math.pow(hx, p1);
+        ctx.save(); ctx.strokeStyle = C.accent; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.moveTo(toX(hx), pl.y0); ctx.lineTo(toX(hx), pl.y0 + size); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = C.amber; ctx.beginPath(); ctx.arc(toX(hx), toY(y0), 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = C.teal; ctx.beginPath(); ctx.arc(toX(hx), toY(y1), 5.5, 0, Math.PI * 2); ctx.fill();
+        drawPill(ctx, toX(hx), pl.y0 + 14, `Bottom ${(hx * 100).toFixed(0)}%: ${(y0 * 100).toFixed(1)}% → ${(y1 * 100).toFixed(1)}%`, C.accent, C.pillBg, C.accent);
+
+        const g0 = (state.p0 - 1) / (state.p0 + 1), g1 = (p1 - 1) / (p1 + 1), dg = g1 - g0;
+        document.getElementById("m8P0Val").textContent = state.p0.toFixed(2);
+        document.getElementById("m8ProgVal").textContent = `${state.prog}%`;
+        document.getElementById("m8RegVal").textContent = `${state.reg}%`;
+        document.getElementById("m8G0").textContent = g0.toFixed(3);
+        document.getElementById("m8G1").textContent = g1.toFixed(3);
+        document.getElementById("m8Dg").textContent = `${dg >= 0 ? "+" : ""}${dg.toFixed(3)}`;
+        document.getElementById("m8B50").textContent = `${(Math.pow(0.5, state.p0) * 100).toFixed(1)}% → ${(Math.pow(0.5, p1) * 100).toFixed(1)}%`;
+        document.getElementById("m8HoverTxt").textContent = `Bottom ${(hx * 100).toFixed(0)}% of households hold ${(y0 * 100).toFixed(1)}% before → ${(y1 * 100).toFixed(1)}% after fiscal policy.`;
+
+        const st = document.getElementById("m8Status");
+        st.className = dg <= 0 ? "status-banner st-emerald" : "status-banner st-rose";
+        st.innerHTML = dg <= 0
+          ? `<span>Progressive Net Impact (Inequality Falls)</span><span>ΔGini = ${dg.toFixed(3)}</span>`
+          : `<span>Regressive Net Impact (Inequality Rises!)</span><span>ΔGini = +${dg.toFixed(3)}</span>`;
+      }
+
+      cv.addEventListener("pointermove", e => {
+        const p = ptrPos(cv, e), r = cv.getBoundingClientRect();
+        const plW = r.width - 86, plH = r.height - 78, size = Math.min(plW, plH);
+        const ox = 58 + (plW - size) / 2;
+        state.hoverX = clamp((p.x - ox) / size, 0.05, 0.95);
+        render();
+      });
+
+      document.getElementById("m8P0Slider").addEventListener("input", e => { state.p0 = Number(e.target.value); render(); });
+      document.getElementById("m8ProgSlider").addEventListener("input", e => { state.prog = Number(e.target.value); render(); });
+      document.getElementById("m8RegSlider").addEventListener("input", e => { state.reg = Number(e.target.value); render(); });
+      document.getElementById("m8Reset").addEventListener("click", () => {
+        state.p0 = 2.8; state.prog = 65; state.reg = 20;
+        document.getElementById("m8P0Slider").value = 2.8;
+        document.getElementById("m8ProgSlider").value = 65;
+        document.getElementById("m8RegSlider").value = 20;
+        render();
+      });
+      return { render };
+    })();
+
+    /* =========================================================================
+       3. MODEL SWITCHING & RESIZE HANDLER
+       ========================================================================= */
+    let activeModel = 1;
+    const MODELS = { 1: M1, 2: M2, 3: M3, 4: M4, 5: M5, 6: M6, 7: M7, 8: M8 };
+
+    function renderActive() {
+      if (MODELS[activeModel]) MODELS[activeModel].render();
+    }
+
+    document.querySelectorAll(".model-pill").forEach(pill => {
+      pill.addEventListener("click", () => {
+        activeModel = Number(pill.dataset.model);
+        document.querySelectorAll(".model-pill").forEach(p => p.classList.toggle("active", Number(p.dataset.model) === activeModel));
+        document.querySelectorAll(".model-panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + activeModel));
+        renderActive();
+      });
+    });
+
+    window.addEventListener("resize", renderActive);
+
+    // Boot with persisted theme
+    try { applyTheme(localStorage.getItem("pf_theme") || "dark"); } catch (e) { applyTheme("dark"); }
+  </script>
+</body>
+</html>

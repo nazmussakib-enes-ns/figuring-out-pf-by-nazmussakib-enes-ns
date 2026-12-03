@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chapter 2: Tools of Positive Analysis — Figuring out PF</title>
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS: MATTE SLATE DARK (DEFAULT) & WARM PAPER LIGHT MODE
+       Shared localStorage key: `pf_theme`
+       ========================================================================= */
+    :root {
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --radius-xl: 16px;
+      --radius-lg: 12px;
+      --radius-md: 9px;
+      --radius-sm: 6px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --bg-subtle: #141f35;
+      --surface: #1e293b;
+      --surface-elev: #263449;
+      --surface-hover: #2d3e57;
+      --border: #334155;
+      --border-strong: #475569;
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --credit-color: rgba(148, 163, 184, 0.5);
+
+      --sky: #38bdf8;
+      --sky-bg: rgba(56, 189, 248, 0.13);
+      --sky-border: rgba(56, 189, 248, 0.36);
+
+      --teal: #2dd4bf;
+      --teal-bg: rgba(45, 212, 191, 0.13);
+      --teal-border: rgba(45, 212, 191, 0.36);
+
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.13);
+      --amber-border: rgba(245, 158, 11, 0.38);
+
+      --coral: #fb7185;
+      --coral-bg: rgba(251, 113, 133, 0.13);
+      --coral-border: rgba(251, 113, 133, 0.36);
+
+      --svg-bg: #0b1222;
+      --grid-line: rgba(148, 163, 184, 0.12);
+      --axis-line: #64748b;
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.3);
+    }
+
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --bg-subtle: #f1f5f9;
+      --surface: #ffffff;
+      --surface-elev: #f8fafc;
+      --surface-hover: #edf2f7;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --credit-color: rgba(71, 85, 105, 0.52);
+
+      --sky: #0284c7;
+      --sky-bg: rgba(2, 132, 199, 0.09);
+      --sky-border: rgba(2, 132, 199, 0.3);
+
+      --teal: #0d9488;
+      --teal-bg: rgba(13, 148, 136, 0.09);
+      --teal-border: rgba(13, 148, 136, 0.3);
+
+      --amber: #d97706;
+      --amber-bg: rgba(217, 119, 6, 0.09);
+      --amber-border: rgba(217, 119, 6, 0.3);
+
+      --coral: #e11d48;
+      --coral-bg: rgba(225, 29, 72, 0.09);
+      --coral-border: rgba(225, 29, 72, 0.3);
+
+      --svg-bg: #fcfdff;
+      --grid-line: rgba(71, 85, 105, 0.11);
+      --axis-line: #475569;
+      --shadow: 0 6px 22px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      color: var(--text-primary);
+      line-height: 1.55;
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 220ms var(--ease), color 220ms var(--ease);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 2px solid var(--teal);
+      outline-offset: 2px;
+    }
+
+    /* =========================================================================
+       STICKY TOP NAVIGATION BAR
+       ========================================================================= */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .navbar-inner {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link {
+      height: 34px;
+      padding: 0 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 150ms var(--ease);
+    }
+
+    .nav-link:hover {
+      background: var(--surface-hover);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .ch-badge {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--sky-bg);
+      color: var(--sky);
+      border: 1px solid var(--sky-border);
+    }
+
+    .lab-switcher {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg-subtle);
+      padding: 3px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+    }
+
+    .lab-pill {
+      height: 30px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.77rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 160ms var(--ease);
+    }
+
+    .lab-pill:hover { color: var(--text-primary); }
+
+    .lab-pill.active {
+      background: var(--teal-bg);
+      color: var(--teal);
+      border-color: var(--teal-border);
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .theme-btn {
+      height: 34px;
+      padding: 0 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.77rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 150ms var(--ease);
+    }
+
+    .theme-btn:hover {
+      background: var(--surface-hover);
+      color: var(--text-primary);
+    }
+
+    /* =========================================================================
+       MAIN WORKSPACE (62% GRAPH / 38% CONTROLS & THEORY)
+       ========================================================================= */
+    .shell {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 20px 20px 44px;
+    }
+
+    .lab-view { display: none; }
+    .lab-view.active {
+      display: block;
+      animation: fadeUp 220ms var(--ease);
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .lab-header {
+      margin-bottom: 16px;
+    }
+
+    .lab-header h1 {
+      font-size: clamp(1.35rem, 2.5vw, 1.7rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .lab-header p {
+      font-size: 0.87rem;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      max-width: 78ch;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.62fr) minmax(320px, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      font-size: 0.96rem;
+      font-weight: 700;
+    }
+
+    .card-sub {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .svg-wrap {
+      position: relative;
+      width: 100%;
+      background: var(--svg-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    svg.econ-svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      touch-action: none;
+    }
+
+    .svg-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 10px;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .leg-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .leg-line {
+      width: 16px;
+      height: 3px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .leg-dash {
+      width: 16px;
+      height: 0;
+      border-top: 2px dashed var(--amber);
+      display: inline-block;
+    }
+
+    .side-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* =========================================================================
+       CONTROLS: SLIDERS, BUTTONS, CHECKBOXES
+       ========================================================================= */
+    .sec-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+
+    .btn {
+      font-family: var(--font-sans);
+      font-size: 0.77rem;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: all 150ms var(--ease);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn:hover {
+      background: var(--surface-hover);
+      border-color: var(--sky);
+    }
+
+    .btn.active {
+      background: var(--teal-bg);
+      border-color: var(--teal-border);
+      color: var(--teal);
+    }
+
+    .btn.active-sky {
+      background: var(--sky-bg);
+      border-color: var(--sky-border);
+      color: var(--sky);
+    }
+
+    .btn.active-amber {
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+      color: var(--amber);
+    }
+
+    .btn.btn-anim {
+      width: 100%;
+      justify-content: center;
+      background: var(--teal);
+      color: #05201d;
+      border-color: var(--teal);
+      font-weight: 700;
+      padding: 9px 12px;
+    }
+
+    .btn.btn-anim:hover { filter: brightness(1.08); }
+
+    .slider-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin-bottom: 9px;
+    }
+
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      margin-bottom: 6px;
+    }
+
+    .slider-val {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--sky);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--teal);
+      cursor: pointer;
+    }
+
+    .check-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 14px;
+      margin-top: 8px;
+      font-size: 0.77rem;
+      color: var(--text-secondary);
+    }
+
+    .check-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .check-row input[type="checkbox"] {
+      accent-color: var(--teal);
+      cursor: pointer;
+    }
+
+    /* =========================================================================
+       LIVE MATH TELEMETRY & THEORY BOX
+       ========================================================================= */
+    .verdict-banner {
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .verdict-teal { background: var(--teal-bg); border-color: var(--teal-border); color: var(--teal); }
+    .verdict-amber { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber); }
+    .verdict-coral { background: var(--coral-bg); border-color: var(--coral-border); color: var(--coral); }
+    .verdict-sky { background: var(--sky-bg); border-color: var(--sky-border); color: var(--sky); }
+
+    .eq-display {
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--amber);
+      background: var(--svg-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .metric-card {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+    }
+
+    .metric-k {
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+    }
+
+    .metric-v {
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .c-sky { color: var(--sky); }
+    .c-teal { color: var(--teal); }
+    .c-amber { color: var(--amber); }
+    .c-coral { color: var(--coral); }
+
+    .theory-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--teal);
+      border-radius: var(--radius-sm);
+      padding: 13px 14px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .theory-box h3 {
+      font-size: 0.73rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--teal);
+      margin-bottom: 7px;
+    }
+
+    .theory-box ul {
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .theory-box strong { color: var(--text-primary); }
+
+    .sandbox-hint {
+      font-size: 0.76rem;
+      color: var(--amber);
+      margin-top: 8px;
+      display: none;
+    }
+
+    /* =========================================================================
+       DISCREET FOOTER CREDIT
+       ========================================================================= */
+    .page-footer {
+      margin-top: 32px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: center;
+    }
+
+    .credit-mark {
+      font-size: 0.72rem;
+      letter-spacing: 0.03em;
+      color: var(--credit-color);
+      user-select: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- =========================================================================
+       STICKY TOP NAVIGATION BAR
+       ========================================================================= -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <div class="nav-left">
+        <a href="index.html" class="nav-link">← Back to Cover</a>
+        <span class="ch-badge">Chapter 2 • Positive Analysis</span>
+      </div>
+
+      <div class="lab-switcher" role="tablist" aria-label="Chapter 2 Labs">
+        <button class="lab-pill active" data-lab="lab1" role="tab" aria-selected="true">Lab 1: Wage Tax Decomposition</button>
+        <button class="lab-pill" data-lab="lab2" role="tab" aria-selected="false">Lab 2: Fig. 2.1 Regression Analysis</button>
+      </div>
+
+      <div class="nav-right">
+        <button class="theme-btn" id="themeToggle" aria-label="Toggle Dark and Light Theme">
+          <span id="themeIcon">☀</span>
+          <span id="themeLabel">Light</span>
+        </button>
+        <a href="ch3-welfare-economics.html" class="nav-link">Next: Ch. 3 →</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- =======================================================================
+         LAB 1: LABOR–LEISURE CHOICE MODEL (MR. ROGERS WAGE TAX DECOMPOSED)
+         ======================================================================= -->
+    <section class="lab-view active" id="lab1">
+      <div class="lab-header">
+        <h1>Labor–Leisure Choice Model: The Wage Tax Decomposed (Mr. Rogers)</h1>
+        <p>
+          When the government taxes earnings, leisure becomes cheaper (Substitution Effect) while real income falls (Income Effect). Because these two forces pull in opposite directions, economic theory alone cannot predict whether hours of work rise or fall.
+        </p>
+      </div>
+
+      <div class="workspace">
+        <!-- Left Graph Column (~62%) -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Mr. Rogers: Income vs. Leisure (16 Available Hours/Day)</div>
+              <div class="card-sub">Exact CES indifference curves (U_A, U_B) tangent to Pre-Tax (A), Compensated (C), and Post-Tax (B) budget lines.</div>
+            </div>
+            <button class="btn" id="l1ResetBtn">Reset Textbook ($10, 20%)</button>
+          </div>
+
+          <div class="svg-wrap">
+            <svg id="svgLab1" class="econ-svg" viewBox="0 0 680 460" aria-label="Mr. Rogers Wage Tax Decomposition Graph"></svg>
+          </div>
+
+          <div class="svg-legend">
+            <span class="leg-item"><span class="leg-line" style="background:var(--sky);"></span>Before Tax (w₀)</span>
+            <span class="leg-item"><span class="leg-line" style="background:var(--teal);"></span>After Tax w₁ = w₀(1−t)</span>
+            <span class="leg-item"><span class="leg-dash"></span>Compensated Budget Line</span>
+            <span class="leg-item"><span class="leg-line" style="background:var(--coral);"></span>Substitution (A → C)</span>
+            <span class="leg-item"><span class="leg-line" style="background:var(--amber);"></span>Income Effect (C → B)</span>
+          </div>
+        </div>
+
+        <!-- Right Controls & Theory Column (~38%) -->
+        <div class="side-stack">
+          <div class="card">
+            <div class="sec-label">Policy &amp; Preference Controls</div>
+
+            <div class="slider-box">
+              <div class="slider-top">
+                <span>Pre-Tax Wage (w₀)</span>
+                <span class="slider-val" id="l1W0Val">$10.00 / hr</span>
+              </div>
+              <input type="range" id="l1W0Slider" min="6" max="20" step="1" value="10" />
+            </div>
+
+            <div class="slider-box">
+              <div class="slider-top">
+                <span>Earnings Tax Rate (t)</span>
+                <span class="slider-val" id="l1TaxVal">20% (Net $8.00/hr)</span>
+              </div>
+              <input type="range" id="l1TaxSlider" min="0" max="50" step="2" value="20" />
+            </div>
+
+            <div class="sec-label" style="margin-top:10px;">Preference Presets (Elasticity σ)</div>
+            <div class="btn-row">
+              <button class="btn active" data-l1preset="balanced">Balanced (Near Offset)</button>
+              <button class="btn" data-l1preset="sub">Substitution Dominates</button>
+              <button class="btn" data-l1preset="inc">Income Dominates</button>
+            </div>
+
+            <div class="slider-box">
+              <div class="slider-top">
+                <span>Elasticity of Substitution (σ)</span>
+                <span class="slider-val" id="l1SigVal">1.20</span>
+              </div>
+              <input type="range" id="l1SigSlider" min="0.35" max="2.40" step="0.05" value="1.20" />
+            </div>
+
+            <button class="btn btn-anim" id="l1AnimBtn">▶ Animate Decomposition (A → C → B)</button>
+
+            <div class="check-row">
+              <label><input type="checkbox" id="l1ShowComp" checked /> Compensated Line</label>
+              <label><input type="checkbox" id="l1ShowIC" checked /> Indifference Curves</label>
+              <label><input type="checkbox" id="l1ShowProj" checked /> Axis Projections</label>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="sec-label">Live Math &amp; Decomposition Readout</div>
+            <div id="l1Verdict" class="verdict-banner verdict-coral"></div>
+
+            <div class="metrics-grid">
+              <div class="metric-card">
+                <div class="metric-k">Net Wage w₁ = w₀(1−t)</div>
+                <div class="metric-v c-teal" id="l1NetW">$8.00/hr</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-k">Net Work Change (B − A)</div>
+                <div class="metric-v c-coral" id="l1NetWork">-0.18 hrs</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-k">Point A (Pre-Tax)</div>
+                <div class="metric-v c-sky" id="l1PtA">L: 8.00 | W: 8.00</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-k">Point C (Compensated)</div>
+                <div class="metric-v c-amber" id="l1PtC">L: 9.07 | W: 6.93</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-k">Point B (Post-Tax)</div>
+                <div class="metric-v c-teal" id="l1PtB">L: 8.18 | W: 7.82</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-k">Sub (A→C) / Inc (C→B)</div>
+                <div class="metric-v c-amber" id="l1Decomp">+1.07 / -0.89</div>
+              </div>
+            </div>
+
+            <div class="theory-box">
+              <h3>Exam Context (Ch. 2 Theory)</h3>
+              <ul>
+                <li><strong>Opportunity Cost of Leisure:</strong> Every hour of leisure costs Mr. Rogers his net wage. A 20% tax lowers the price of leisure from $10 to $8.</li>
+                <li><strong>Substitution Effect (A → C):</strong> Because leisure is relatively cheaper, Rogers substitutes toward <em>more leisure (less work)</em>.</li>
+                <li><strong>Income Effect (C → B):</strong> The tax reduces real income. Assuming leisure is a <em>normal good</em>, being poorer pushes Rogers toward <em>less leisure (more work)</em>.</li>
+                <li><strong>Why Empirical Work Is Needed:</strong> Since the two effects pull in opposite directions, theory alone cannot predict the net change in hours worked.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         LAB 2: FIGURE 2.1 — REGRESSION ANALYSIS IN OBSERVATIONAL STUDIES
+         ======================================================================= -->
+    <section class="lab-view" id="lab2">
+      <div class="lab-header">
+        <h1>Figure 2.1: Regression Analysis in Observational Studies</h1>
+        <p>
+          Estimating the relationship between after-tax wages (<em>w</em>, independent variable) and hours of labor supply (<em>L</em>, dependent variable) using Ordinary Least Squares (OLS). Compare tight vs. dispersed scatter and test how outliers shift the fitted line.
+        </p>
+      </div>
+
+      <div class="workspace">
+        <!-- Left Graph Column (~62%) -->
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title" id="l2Title">Figure 2.1 — Panel B: A Regression Line</div>
+              <div class="card-sub" id="l2Sub">OLS fits the line that minimizes the sum of squared vertical distances (residuals) from observed data points.</div>
+            </div>
+            <div class="btn-row" style="margin:0;">
+              <button class="btn" id="l2ClearPts" style="display:none;">Clear Custom Points</button>
+            </div>
+          </div>
+
+          <div class="svg-wrap">
+            <svg id="svgLab2" class="econ-svg" viewBox="0 0 680 450" aria-label="Figure 2.1 Regression Analysis Graph"></svg>
+          </div>
+
+          <div class="sandbox-hint" id="l2SandboxHint">
+            ✋ Interactive Sandbox Active: Click anywhere inside the plot to add custom data points or outliers and watch OLS recalculate live!
+          </div>
+
+          <div class="svg-legend">
+            <span class="leg-item"><span class="leg-line" style="background:var(--sky); height:8px; width:8px; border-radius:50%;"></span>Observed Data Points</span>
+            <span class="leg-item"><span class="leg-line" style="background:var(--coral); height:8px; width:8px; border-radius:50%;"></span>Custom Click Points</span>
+            <span class="leg-item"><span class="leg-line" style="background:var(--amber);"></span>OLS Regression Line (L̂)</span>
+            <span class="leg-item"><span class="leg-line" style="background:var(--teal);"></span>Slope Triangle &amp; Intercept</span>
+          </div>
+        </div>
+
+        <!-- Right Controls & Theory Column (~38%) -->
+        <div class="side-stack">
+          <div class="card">
+            <div class="sec-label">Textbook Figure 2.1 Preset Views</div>
+            <div class="btn-row">
+              <button class="btn" data-l2panel="A">Panel A: Scatter</button>
+              <button class="btn active" data-l2panel="B">Panel B: Regression Line</button>
+              <button class="btn" data-l2panel="C">Panel C: High Dispersion</button>
+              <button class="btn" data-l2panel="S">Interactive Sandbox</button>
+            </div>
+
+            <div id="l2SandboxControls" style="display:none; margin-top:8px;">
+              <div class="slider-box">
+                <div class="slider-top"><span>True Underlying Slope</span><span class="slider-val" id="l2TrueSlopeVal">1.50</span></div>
+                <input type="range" id="l2TrueSlope" min="-1.0" max="3.0" step="0.1" value="1.5" />
+              </div>
+              <div class="slider-box">
+                <div class="slider-top"><span>True Intercept</span><span class="slider-val" id="l2TrueIntVal">10.0</span></div>
+                <input type="range" id="l2TrueInt" min="2" max="25" step="1" value="10" />
+              </div>
+              <div class="slider-box">
+                <div class="slider-top"><span>Dispersion / Noise Level</span><span class="slider-val" id="l2NoiseVal">3.0</span></div>
+                <input type="range" id="l2Noise" min="0.5" max="14.0" step="0.5" value="3.0" />
+              </div>
+              <div class="slider-box">
+                <div class="slider-top"><span>Sample Size (N)</span><span class="slider-val" id="l2NVal">30</span></div>
+                <input type="range" id="l2N" min="10" max="60" step="2" value="30" />
+              </div>
+            </div>
+
+            <div class="check-row">
+              <label><input type="checkbox" id="l2ShowLine" checked /> Show OLS Line</label>
+              <label><input type="checkbox" id="l2ShowAnnot" checked /> Slope &amp; Intercept Labels</label>
+              <label><input type="checkbox" id="l2ShowRes" /> Squared Residual Bars</label>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="sec-label">Live Econometric Readout</div>
+            <div class="eq-display" id="l2Eq">L̂ = 10.12 + 1.48 · w</div>
+            <div id="l2Reliability" class="verdict-banner verdict-teal"></div>
+
+            <div class="metrics-grid">
+              <div class="metric-card">
+                <div class="metric-k">Estimated Slope (β̂₁)</div>
+                <div class="metric-v c-teal" id="l2B1">1.48</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-k">Intercept (β̂₀)</div>
+                <div class="metric-v c-sky" id="l2B0">10.12</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-k">Standard Error SE(β̂₁)</div>
+                <div class="metric-v c-coral" id="l2SE">0.08</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-k">t-Statistic &amp; R²</div>
+                <div class="metric-v c-amber" id="l2TR2">t = 18.5 | R² = 0.92</div>
+              </div>
+            </div>
+
+            <div class="theory-box">
+              <h3>Exam Context (Observational Studies)</h3>
+              <ul>
+                <li><strong>Variables:</strong> Net wage <em>w</em> is the <em>independent (causal)</em> variable; labor supply <em>L</em> is the <em>dependent (outcome)</em> variable.</li>
+                <li><strong>Coefficient Interpretation:</strong> A slope of <strong>1.5</strong> implies a $10 rise in net wage is associated with <strong>+15 hours</strong> of work.</li>
+                <li><strong>Standard Error:</strong> Measures reliability. Higher scatter (Panel C) increases SE, reducing confidence in β̂₁.</li>
+                <li><strong>Data Types:</strong> <em>Cross-sectional</em> (many entities, 1 period), <em>Time-series</em> (1 entity, many periods), <em>Panel</em> (both).</li>
+                <li><strong>Correlation ≠ Causation:</strong> Omitted <em>Factor Z</em> (e.g., ambition) can bias observational estimates unless controlled or randomized.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      <span class="credit-mark">made by Nazmus Sakib-enes-ns</span>
+    </footer>
+  </main>
+
+  <script>
+    /* =========================================================================
+       1. SHARED THEME PERSISTENCE (`pf_theme`) & LAB SWITCHER
+       ========================================================================= */
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      try { localStorage.setItem("pf_theme", theme); } catch (e) {}
+      document.getElementById("themeIcon").textContent = theme === "dark" ? "☀" : "☾";
+      document.getElementById("themeLabel").textContent = theme === "dark" ? "Light" : "Dark";
+    }
+    try { applyTheme(localStorage.getItem("pf_theme") || "dark"); } catch (e) { applyTheme("dark"); }
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+    });
+
+    document.querySelectorAll(".lab-pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".lab-pill").forEach(b => {
+          b.classList.remove("active");
+          b.setAttribute("aria-selected", "false");
+        });
+        btn.classList.add("active");
+        btn.setAttribute("aria-selected", "true");
+        const target = btn.dataset.lab;
+        document.querySelectorAll(".lab-view").forEach(v => v.classList.toggle("active", v.id === target));
+        if (target === "lab1") LAB1.render();
+        if (target === "lab2") LAB2.render();
+      });
+    });
+
+    /* =========================================================================
+       2. SVG HELPER UTILITIES
+       ========================================================================= */
+    const NS = "http://www.w3.org/2000/svg";
+    function el(tag, attrs = {}, parent = null) {
+      const n = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+      if (parent) parent.appendChild(n);
+      return n;
+    }
+    function txt(str, attrs = {}, parent = null) {
+      const n = el("text", attrs, parent);
+      n.textContent = str;
+      return n;
+    }
+    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+    function addArrowDefs(svg) {
+      const defs = el("defs", {}, svg);
+      [
+        { id: "arrCoral", fill: "var(--coral)" },
+        { id: "arrAmber", fill: "var(--amber)" }
+      ].forEach(a => {
+        const m = el("marker", { id: a.id, viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 6.5, markerHeight: 6.5, orient: "auto" }, defs);
+        el("path", { d: "M 0 1 L 10 5 L 0 9 z", fill: a.fill }, m);
+      });
+      return defs;
+    }
+
+    /* =========================================================================
+       3. LAB 1: MR. ROGERS LABOR–LEISURE WAGE TAX DECOMPOSITION (EXACT CES)
+       ========================================================================= */
+    const LAB1 = (() => {
+      const svg = document.getElementById("svgLab1");
+      const T = 16; // 16 available hours/day
+      const state = {
+        w0: 10,
+        tax: 20,
+        sigma: 1.20,
+        showComp: true,
+        showIC: true,
+        showProj: true,
+        animStage: 3, // 1 = A only, 2 = A + C (Sub), 3 = full A + C + B
+        animTimers: []
+      };
+
+      // Exact CES solver calibrated so that at w0 = 10, L_A = 8.0 hrs
+      function solveModel() {
+        const w0 = state.w0;
+        const w1 = w0 * (1 - state.tax / 100);
+        const s = state.sigma;
+        const isCD = Math.abs(s - 1) < 0.015;
+        const rho = isCD ? 0 : (s - 1) / s;
+
+        // Calibrate k = ((1-alpha)/alpha)^s so that at w=10, L = 8 => k * 10^(s-1) = 1
+        const k = Math.pow(10, 1 - s);
+        const alpha = 1 / (1 + Math.pow(k, 1 / s));
+
+        const uFn = (L, Y) => {
+          if (L <= 0.01 || Y <= 0.01) return 0;
+          if (isCD) return Math.pow(L, alpha) * Math.pow(Y, 1 - alpha);
+          return Math.pow(alpha * Math.pow(L, rho) + (1 - alpha) * Math.pow(Y, rho), 1 / rho);
+        };
+
+        const yFromU = (L, U) => {
+          if (L <= 0.05 || U <= 0) return Infinity;
+          if (isCD) return Math.pow(U / Math.pow(L, alpha), 1 / (1 - alpha));
+          const inner = (Math.pow(U, rho) - alpha * Math.pow(L, rho)) / (1 - alpha);
+          if (inner <= 0) return Infinity;
+          return Math.pow(inner, 1 / rho);
+        };
+
+        // Pre-tax optimum A
+        const LA = T / (1 + k * Math.pow(w0, s - 1));
+        const YA = w0 * (T - LA);
+        const UA = uFn(LA, YA);
+
+        // Post-tax optimum B
+        const LB = T / (1 + k * Math.pow(w1, s - 1));
+        const YB = w1 * (T - LB);
+        const UB = uFn(LB, YB);
+
+        // Compensated optimum C (tangent to U_A at slope w1)
+        const ratioC = k * Math.pow(w1, s); // Y_C / L_C
+        const uUnit = uFn(1, ratioC);
+        const LC = UA / uUnit;
+        const YC = ratioC * LC;
+
+        return { w0, w1, LA, YA, UA, LB, YB, UB, LC, YC, yFromU };
+      }
+
+      function render() {
+        svg.innerHTML = "";
+        const defs = addArrowDefs(svg);
+        const PLOT = { x0: 70, y0: 32, w: 576, h: 360 };
+        const cp = el("clipPath", { id: "cpLab1" }, defs);
+        el("rect", { x: PLOT.x0 + 1, y: PLOT.y0 + 1, width: PLOT.w - 2, height: PLOT.h - 2 }, cp);
+
+        const m = solveModel();
+        const maxY = Math.ceil((Math.max(160, m.w0 * 16) * 1.12) / 20) * 20;
+        const toX = L => PLOT.x0 + (L / T) * PLOT.w;
+        const toY = Y => PLOT.y0 + PLOT.h - (Y / maxY) * PLOT.h;
+
+        // Grid & Ticks
+        for (let L = 0; L <= 16; L += 2) {
+          el("line", { x1: toX(L), y1: PLOT.y0, x2: toX(L), y2: PLOT.y0 + PLOT.h, stroke: "var(--grid-line)" }, svg);
+          txt(L, { x: toX(L), y: PLOT.y0 + PLOT.h + 18, "text-anchor": "middle", fill: "var(--text-muted)", "font-size": 11, "font-family": "var(--font-mono)" }, svg);
+        }
+        const yStep = maxY <= 200 ? 40 : 60;
+        for (let Y = 0; Y <= maxY; Y += yStep) {
+          el("line", { x1: PLOT.x0, y1: toY(Y), x2: PLOT.x0 + PLOT.w, y2: toY(Y), stroke: "var(--grid-line)" }, svg);
+          txt("$" + Y, { x: PLOT.x0 - 10, y: toY(Y) + 4, "text-anchor": "end", fill: "var(--text-muted)", "font-size": 11, "font-family": "var(--font-mono)" }, svg);
+        }
+
+        // Axes
+        el("line", { x1: PLOT.x0, y1: PLOT.y0 + PLOT.h, x2: PLOT.x0 + PLOT.w, y2: PLOT.y0 + PLOT.h, stroke: "var(--axis-line)", "stroke-width": 1.8 }, svg);
+        el("line", { x1: PLOT.x0, y1: PLOT.y0, x2: PLOT.x0, y2: PLOT.y0 + PLOT.h, stroke: "var(--axis-line)", "stroke-width": 1.8 }, svg);
+        txt("Leisure (hours per day) →", { x: PLOT.x0 + PLOT.w / 2, y: PLOT.y0 + PLOT.h + 44, "text-anchor": "middle", fill: "var(--text-secondary)", "font-size": 12, "font-weight": 600 }, svg);
+        txt("Income ($) →", { x: 20, y: PLOT.y0 + PLOT.h / 2, "text-anchor": "middle", fill: "var(--text-secondary)", "font-size": 12, "font-weight": 600, transform: `rotate(-90 20 ${PLOT.y0 + PLOT.h / 2})` }, svg);
+
+        const g = el("g", { "clip-path": "url(#cpLab1)" }, svg);
+
+        // 1. Pre-Tax Budget Line
+        el("line", { x1: toX(0), y1: toY(m.w0 * T), x2: toX(T), y2: toY(0), stroke: "var(--sky)", "stroke-width": 2.6 }, g);
+        txt(`Before tax (w = $${m.w0}/hr)`, { x: toX(0.4), y: toY(m.w0 * T) - 8, fill: "var(--sky)", "font-size": 11, "font-weight": 700, "font-family": "var(--font-mono)" }, svg);
+
+        // 2. Post-Tax Budget Line
+        if (state.tax > 0 && state.animStage >= 3) {
+          el("line", { x1: toX(0), y1: toY(m.w1 * T), x2: toX(T), y2: toY(0), stroke: "var(--teal)", "stroke-width": 2.6 }, g);
+          txt(`After ${state.tax}% tax (net $${m.w1.toFixed(2)}/hr)`, { x: toX(0.4), y: toY(m.w1 * T) + 15, fill: "var(--teal)", "font-size": 11, "font-weight": 700, "font-family": "var(--font-mono)" }, svg);
+        }
+
+        // 3. Compensated Budget Line (parallel to post-tax, tangent to U_A at C)
+        if (state.showComp && state.tax > 0 && state.animStage >= 2) {
+          const yIntC = m.YC + m.w1 * m.LC;
+          const xIntC = yIntC / m.w1;
+          el("line", { x1: toX(0), y1: toY(yIntC), x2: toX(xIntC), y2: toY(0), stroke: "var(--amber)", "stroke-width": 1.8, "stroke-dasharray": "6 4", opacity: 0.9 }, g);
+        }
+
+        // 4. Indifference Curves (U_A and U_B)
+        function drawIC(U, color, dash) {
+          let d = "", first = true;
+          for (let L = 1.0; L <= 15.8; L += 0.15) {
+            const Y = m.yFromU(L, U);
+            if (Y > 0 && Y <= maxY * 1.05) {
+              d += (first ? "M" : "L") + toX(L).toFixed(1) + " " + toY(Y).toFixed(1) + " ";
+              first = false;
+            }
+          }
+          el("path", { d, fill: "none", stroke: color, "stroke-width": 2, "stroke-dasharray": dash, opacity: 0.9 }, g);
+        }
+        if (state.showIC) {
+          drawIC(m.UA, "var(--sky)", "4 3");
+          if (state.tax > 0 && state.animStage >= 3) drawIC(m.UB, "var(--teal)", "4 3");
+        }
+
+        // 5. Axis Projections
+        function drawProj(L, Y, col) {
+          if (!state.showProj) return;
+          el("line", { x1: toX(L), y1: toY(Y), x2: toX(L), y2: PLOT.y0 + PLOT.h, stroke: col, "stroke-width": 1.2, "stroke-dasharray": "3 3", opacity: 0.6 }, svg);
+          el("line", { x1: PLOT.x0, y1: toY(Y), x2: toX(L), y2: toY(Y), stroke: col, "stroke-width": 1.2, "stroke-dasharray": "3 3", opacity: 0.6 }, svg);
+        }
+
+        // Point A
+        drawProj(m.LA, m.YA, "var(--sky)");
+        el("circle", { cx: toX(m.LA), cy: toY(m.YA), r: 6, fill: "var(--sky)", stroke: "var(--svg-bg)", "stroke-width": 2 }, svg);
+        txt("A", { x: toX(m.LA) - 14, y: toY(m.YA) - 10, fill: "var(--sky)", "font-size": 13, "font-weight": 800, "font-family": "var(--font-mono)" }, svg);
+
+        // Point C & Substitution Arrow (A -> C)
+        if (state.tax > 0 && state.animStage >= 2) {
+          drawProj(m.LC, m.YC, "var(--amber)");
+          el("line", { x1: toX(m.LA), y1: toY(m.YA), x2: toX(m.LC), y2: toY(m.YC), stroke: "var(--coral)", "stroke-width": 2.6, "marker-end": "url(#arrCoral)" }, svg);
+          el("circle", { cx: toX(m.LC), cy: toY(m.YC), r: 5.8, fill: "var(--amber)", stroke: "var(--svg-bg)", "stroke-width": 2 }, svg);
+          txt("C", { x: toX(m.LC) + 10, y: toY(m.YC) - 8, fill: "var(--amber)", "font-size": 13, "font-weight": 800, "font-family": "var(--font-mono)" }, svg);
+
+          // Callout for Substitution Effect
+          txt("Substitution Effect (A → C)", { x: PLOT.x0 + PLOT.w - 10, y: PLOT.y0 + 26, "text-anchor": "end", fill: "var(--coral)", "font-size": 11.5, "font-weight": 700 }, svg);
+          txt("Leisure cheaper → leisure rises", { x: PLOT.x0 + PLOT.w - 10, y: PLOT.y0 + 41, "text-anchor": "end", fill: "var(--text-secondary)", "font-size": 10.5 }, svg);
+        }
+
+        // Point B & Income Arrow (C -> B)
+        if (state.tax > 0 && state.animStage >= 3) {
+          drawProj(m.LB, m.YB, "var(--teal)");
+          el("line", { x1: toX(m.LC), y1: toY(m.YC), x2: toX(m.LB), y2: toY(m.YB), stroke: "var(--amber)", "stroke-width": 2.6, "marker-end": "url(#arrAmber)" }, svg);
+          el("circle", { cx: toX(m.LB), cy: toY(m.YB), r: 6, fill: "var(--teal)", stroke: "var(--svg-bg)", "stroke-width": 2 }, svg);
+          txt("B", { x: toX(m.LB) - 16, y: toY(m.YB) + 16, fill: "var(--teal)", "font-size": 13, "font-weight": 800, "font-family": "var(--font-mono)" }, svg);
+
+          // Callout for Income Effect
+          txt("Income Effect (C → B)", { x: PLOT.x0 + PLOT.w - 10, y: PLOT.y0 + 66, "text-anchor": "end", fill: "var(--amber)", "font-size": 11.5, "font-weight": 700 }, svg);
+          txt("Real income lower → leisure falls back", { x: PLOT.x0 + PLOT.w - 10, y: PLOT.y0 + 81, "text-anchor": "end", fill: "var(--text-secondary)", "font-size": 10.5 }, svg);
+        }
+
+        // Update Live Math Panel
+        const workA = T - m.LA, workC = T - m.LC, workB = T - m.LB;
+        const subDL = m.LC - m.LA;
+        const incDL = m.LB - m.LC;
+        const netDW = workB - workA;
+
+        document.getElementById("l1W0Val").textContent = `$${m.w0.toFixed(2)} / hr`;
+        document.getElementById("l1TaxVal").textContent = `${state.tax}% (Net $${m.w1.toFixed(2)}/hr)`;
+        document.getElementById("l1SigVal").textContent = state.sigma.toFixed(2);
+        document.getElementById("l1NetW").textContent = `$${m.w1.toFixed(2)}/hr`;
+        document.getElementById("l1NetWork").textContent = `${netDW >= 0 ? "+" : ""}${netDW.toFixed(2)} hrs`;
+        document.getElementById("l1PtA").textContent = `L: ${m.LA.toFixed(2)} | W: ${workA.toFixed(2)}`;
+        document.getElementById("l1PtC").textContent = `L: ${m.LC.toFixed(2)} | W: ${workC.toFixed(2)}`;
+        document.getElementById("l1PtB").textContent = `L: ${m.LB.toFixed(2)} | W: ${workB.toFixed(2)}`;
+        document.getElementById("l1Decomp").textContent = `+${subDL.toFixed(2)} / ${incDL.toFixed(2)} hrs`;
+
+        const v = document.getElementById("l1Verdict");
+        if (state.tax === 0) {
+          v.className = "verdict-banner verdict-sky";
+          v.innerHTML = `<span>No Tax Applied</span><span>Works ${workA.toFixed(2)} hrs</span>`;
+        } else if (netDW < -0.04) {
+          v.className = "verdict-banner verdict-coral";
+          v.innerHTML = `<span>Substitution Dominates</span><span>Works ${Math.abs(netDW).toFixed(2)} hrs LESS</span>`;
+        } else if (netDW > 0.04) {
+          v.className = "verdict-banner verdict-teal";
+          v.innerHTML = `<span>Income Effect Dominates</span><span>Works +${netDW.toFixed(2)} hrs MORE</span>`;
+        } else {
+          v.className = "verdict-banner verdict-amber";
+          v.innerHTML = `<span>Near Offset (σ ≈ 1)</span><span>Hours Nearly Unchanged</span>`;
+        }
+      }
+
+      function animateDecomp() {
+        state.animTimers.forEach(clearTimeout);
+        state.animTimers = [];
+        if (state.tax === 0) {
+          state.tax = 20;
+          document.getElementById("l1TaxSlider").value = 20;
+        }
+        state.animStage = 1; render();
+        state.animTimers.push(setTimeout(() => { state.animStage = 2; render(); }, 750));
+        state.animTimers.push(setTimeout(() => { state.animStage = 3; render(); }, 1650));
+      }
+
+      // Bindings
+      document.getElementById("l1W0Slider").addEventListener("input", e => { state.w0 = Number(e.target.value); state.animStage = 3; render(); });
+      document.getElementById("l1TaxSlider").addEventListener("input", e => { state.tax = Number(e.target.value); state.animStage = 3; render(); });
+      document.getElementById("l1SigSlider").addEventListener("input", e => {
+        state.sigma = Number(e.target.value);
+        document.querySelectorAll("[data-l1preset]").forEach(b => b.classList.remove("active"));
+        state.animStage = 3; render();
+      });
+
+      document.querySelectorAll("[data-l1preset]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-l1preset]").forEach(b => b.classList.remove("active"));
+          btn.classList.add("active");
+          const map = { balanced: 1.15, sub: 2.05, inc: 0.45 };
+          state.sigma = map[btn.dataset.l1preset];
+          document.getElementById("l1SigSlider").value = state.sigma;
+          state.animStage = 3; render();
+        });
+      });
+
+      document.getElementById("l1AnimBtn").addEventListener("click", animateDecomp);
+      document.getElementById("l1ShowComp").addEventListener("change", e => { state.showComp = e.target.checked; render(); });
+      document.getElementById("l1ShowIC").addEventListener("change", e => { state.showIC = e.target.checked; render(); });
+      document.getElementById("l1ShowProj").addEventListener("change", e => { state.showProj = e.target.checked; render(); });
+      document.getElementById("l1ResetBtn").addEventListener("click", () => {
+        state.w0 = 10; state.tax = 20; state.sigma = 1.20; state.animStage = 3;
+        document.getElementById("l1W0Slider").value = 10;
+        document.getElementById("l1TaxSlider").value = 20;
+        document.getElementById("l1SigSlider").value = 1.20;
+        document.querySelectorAll("[data-l1preset]").forEach(b => b.classList.toggle("active", b.dataset.l1preset === "balanced"));
+        render();
+      });
+
+      return { render };
+    })();
+
+    /* =========================================================================
+       4. LAB 2: FIGURE 2.1 — OLS REGRESSION ANALYSIS & INTERACTIVE SANDBOX
+       ========================================================================= */
+    const LAB2 = (() => {
+      const svg = document.getElementById("svgLab2");
+      const PLOT = { x0: 70, y0: 30, w: 576, h: 355 };
+      const MAX_W = 30, MAX_L = 70;
+      const toX = w => PLOT.x0 + (w / MAX_W) * PLOT.w;
+      const toY = L => PLOT.y0 + PLOT.h - (L / MAX_L) * PLOT.h;
+      const fromX = sx => clamp(((sx - PLOT.x0) / PLOT.w) * MAX_W, 1, MAX_W - 0.5);
+      const fromY = sy => clamp(((PLOT.y0 + PLOT.h - sy) / PLOT.h) * MAX_L, 1, MAX_L - 1);
+
+      // Deterministic pseudo-random generator for reproducible textbook scatter
+      function seededNoise(i) {
+        const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
+        return (x - Math.floor(x)) * 2 - 1; // [-1, 1]
+      }
+
+      const state = {
+        panel: "B", // A, B, C, S
+        trueSlope: 1.5,
+        trueInt: 10,
+        noise: 3.0,
+        n: 30,
+        customPts: [],
+        showLine: true,
+        showAnnot: true,
+        showRes: false
+      };
+
+      function getPoints() {
+        const pts = [];
+        for (let i = 0; i < state.n; i++) {
+          const w = 4 + (i / Math.max(1, state.n - 1)) * 23;
+          const e = seededNoise(i + 1) * state.noise * 1.45;
+          const L = clamp(state.trueInt + state.trueSlope * w + e, 2, MAX_L - 2);
+          pts.push({ w, L, custom: false });
+        }
+        return pts.concat(state.customPts);
+      }
+
+      function computeOLS(pts) {
+        const n = pts.length;
+        const mw = pts.reduce((s, p) => s + p.w, 0) / n;
+        const mL = pts.reduce((s, p) => s + p.L, 0) / n;
+        let num = 0, den = 0;
+        pts.forEach(p => { num += (p.w - mw) * (p.L - mL); den += (p.w - mw) ** 2; });
+        const b1 = den > 1e-6 ? num / den : 0;
+        const b0 = mL - b1 * mw;
+        let ssr = 0, sst = 0;
+        pts.forEach(p => {
+          const Lhat = b0 + b1 * p.w;
+          ssr += (p.L - Lhat) ** 2;
+          sst += (p.L - mL) ** 2;
+        });
+        const r2 = sst > 1e-6 ? Math.max(0, 1 - ssr / sst) : 0;
+        const se = (n > 2 && den > 1e-6) ? Math.sqrt((ssr / (n - 2)) / den) : 0;
+        const tStat = se > 1e-6 ? Math.abs(b1 / se) : 0;
+        return { b0, b1, r2, se, tStat };
+      }
+
+      function render() {
+        svg.innerHTML = "";
+        const defs = el("defs", {}, svg);
+        const cp = el("clipPath", { id: "cpLab2" }, defs);
+        el("rect", { x: PLOT.x0 + 1, y: PLOT.y0 + 1, width: PLOT.w - 2, height: PLOT.h - 2 }, cp);
+
+        // Grid & Ticks
+        for (let w = 0; w <= MAX_W; w += 5) {
+          el("line", { x1: toX(w), y1: PLOT.y0, x2: toX(w), y2: PLOT.y0 + PLOT.h, stroke: "var(--grid-line)" }, svg);
+          txt("$" + w, { x: toX(w), y: PLOT.y0 + PLOT.h + 18, "text-anchor": "middle", fill: "var(--text-muted)", "font-size": 11, "font-family": "var(--font-mono)" }, svg);
+        }
+        for (let L = 0; L <= MAX_L; L += 10) {
+          el("line", { x1: PLOT.x0, y1: toY(L), x2: PLOT.x0 + PLOT.w, y2: toY(L), stroke: "var(--grid-line)" }, svg);
+          txt(L, { x: PLOT.x0 - 10, y: toY(L) + 4, "text-anchor": "end", fill: "var(--text-muted)", "font-size": 11, "font-family": "var(--font-mono)" }, svg);
+        }
+
+        // Axes
+        el("line", { x1: PLOT.x0, y1: PLOT.y0 + PLOT.h, x2: PLOT.x0 + PLOT.w, y2: PLOT.y0 + PLOT.h, stroke: "var(--axis-line)", "stroke-width": 1.8 }, svg);
+        el("line", { x1: PLOT.x0, y1: PLOT.y0, x2: PLOT.x0, y2: PLOT.y0 + PLOT.h, stroke: "var(--axis-line)", "stroke-width": 1.8 }, svg);
+        txt("After-Tax Wage (w, independent variable) →", { x: PLOT.x0 + PLOT.w / 2, y: PLOT.y0 + PLOT.h + 44, "text-anchor": "middle", fill: "var(--text-secondary)", "font-size": 12, "font-weight": 600 }, svg);
+        txt("Labor Supply (L, hours) →", { x: 20, y: PLOT.y0 + PLOT.h / 2, "text-anchor": "middle", fill: "var(--text-secondary)", "font-size": 12, "font-weight": 600, transform: `rotate(-90 20 ${PLOT.y0 + PLOT.h / 2})` }, svg);
+
+        const pts = getPoints();
+        const ols = computeOLS(pts);
+        const g = el("g", { "clip-path": "url(#cpLab2)" }, svg);
+
+        // Optional Residual Bars
+        if (state.showRes && state.showLine) {
+          pts.forEach(p => {
+            const Lhat = ols.b0 + ols.b1 * p.w;
+            el("line", {
+              x1: toX(p.w), y1: toY(p.L), x2: toX(p.w), y2: toY(Lhat),
+              stroke: "var(--coral)", "stroke-width": 1.5, opacity: 0.55
+            }, g);
+          });
+        }
+
+        // Data Points
+        pts.forEach(p => {
+          el("circle", {
+            cx: toX(p.w), cy: toY(p.L), r: p.custom ? 6 : 4.5,
+            fill: p.custom ? "var(--coral)" : "var(--sky)",
+            stroke: "var(--svg-bg)", "stroke-width": 1.4, opacity: 0.92
+          }, g);
+        });
+
+        // OLS Regression Line
+        if (state.showLine) {
+          el("line", {
+            x1: toX(0), y1: toY(ols.b0),
+            x2: toX(MAX_W), y2: toY(ols.b0 + ols.b1 * MAX_W),
+            stroke: "var(--amber)", "stroke-width": 2.8
+          }, g);
+
+          if (state.showAnnot) {
+            // Intercept marker on Y-axis
+            if (ols.b0 >= 0 && ols.b0 <= MAX_L) {
+              el("circle", { cx: toX(0), cy: toY(ols.b0), r: 5, fill: "var(--teal)", stroke: "var(--svg-bg)", "stroke-width": 1.8 }, svg);
+              txt(`Intercept = ${ols.b0.toFixed(1)}`, { x: toX(0) + 10, y: toY(ols.b0) - 8, fill: "var(--teal)", "font-size": 11, "font-weight": 700, "font-family": "var(--font-mono)" }, svg);
+            }
+
+            // Slope Rise/Run Triangle
+            const w1 = 12, w2 = 18;
+            const y1 = ols.b0 + ols.b1 * w1, y2 = ols.b0 + ols.b1 * w2;
+            if (y1 > 2 && y2 > 2 && y1 < MAX_L - 2 && y2 < MAX_L - 2) {
+              el("polyline", {
+                points: `${toX(w1)},${toY(y1)} ${toX(w2)},${toY(y1)} ${toX(w2)},${toY(y2)}`,
+                fill: "none", stroke: "var(--teal)", "stroke-width": 2, "stroke-dasharray": "4 3"
+              }, g);
+              txt(`Slope (β̂₁) = ${ols.b1.toFixed(2)}`, {
+                x: toX(w2) + 8, y: toY((y1 + y2) / 2) + 4,
+                fill: "var(--teal)", "font-size": 11, "font-weight": 700, "font-family": "var(--font-mono)"
+              }, svg);
+            }
+          }
+        }
+
+        // Update Live Econometric Readout
+        const sign = ols.b1 >= 0 ? "+" : "−";
+        document.getElementById("l2Eq").textContent = `L̂ = ${ols.b0.toFixed(2)} ${sign} ${Math.abs(ols.b1).toFixed(2)} · w`;
+        document.getElementById("l2B1").textContent = ols.b1.toFixed(2);
+        document.getElementById("l2B0").textContent = ols.b0.toFixed(2);
+        document.getElementById("l2SE").textContent = ols.se.toFixed(3);
+        document.getElementById("l2TR2").textContent = `t = ${ols.tStat.toFixed(1)} | R² = ${ols.r2.toFixed(2)}`;
+
+        const rel = document.getElementById("l2Reliability");
+        if (!state.showLine) {
+          rel.className = "verdict-banner verdict-sky";
+          rel.innerHTML = `<span>Panel A: Raw Scatter</span><span>Positive Correlation Visible</span>`;
+        } else if (ols.tStat >= 6 && ols.r2 >= 0.7) {
+          rel.className = "verdict-banner verdict-teal";
+          rel.innerHTML = `<span>Statistically Significant</span><span>Tight Fit (Low SE)</span>`;
+        } else if (ols.tStat >= 2) {
+          rel.className = "verdict-banner verdict-amber";
+          rel.innerHTML = `<span>High Dispersion</span><span>Lower Reliability (Higher SE)</span>`;
+        } else {
+          rel.className = "verdict-banner verdict-coral";
+          rel.innerHTML = `<span>Not Statistically Significant</span><span>t &lt; 2.0 (Too Noisy)</span>`;
+        }
+      }
+
+      function setPanel(p) {
+        state.panel = p;
+        document.querySelectorAll("[data-l2panel]").forEach(b => b.classList.toggle("active", b.dataset.l2panel === p));
+        const isSandbox = p === "S";
+        document.getElementById("l2SandboxControls").style.display = isSandbox ? "block" : "none";
+        document.getElementById("l2SandboxHint").style.display = isSandbox ? "block" : "none";
+        document.getElementById("l2ClearPts").style.display = isSandbox ? "inline-flex" : "none";
+
+        if (p === "A") {
+          state.trueSlope = 1.5; state.trueInt = 10; state.noise = 3.0; state.n = 30;
+          state.showLine = false; state.showAnnot = false; state.customPts = [];
+          document.getElementById("l2Title").textContent = "Figure 2.1 — Panel A: A Scatter Diagram";
+        } else if (p === "B") {
+          state.trueSlope = 1.5; state.trueInt = 10; state.noise = 3.0; state.n = 30;
+          state.showLine = true; state.showAnnot = true; state.customPts = [];
+          document.getElementById("l2Title").textContent = "Figure 2.1 — Panel B: A Regression Line";
+        } else if (p === "C") {
+          state.trueSlope = 1.5; state.trueInt = 10; state.noise = 11.5; state.n = 30;
+          state.showLine = true; state.showAnnot = true; state.customPts = [];
+          document.getElementById("l2Title").textContent = "Figure 2.1 — Panel C: Increased Dispersion";
+        } else {
+          state.showLine = true; state.showAnnot = true;
+          document.getElementById("l2Title").textContent = "Figure 2.1 — Interactive OLS Sandbox";
+        }
+        document.getElementById("l2ShowLine").checked = state.showLine;
+        document.getElementById("l2ShowAnnot").checked = state.showAnnot;
+        render();
+      }
+
+      // Click to add custom point in Sandbox mode
+      svg.addEventListener("pointerdown", e => {
+        if (state.panel !== "S") return;
+        const pt = svg.createSVGPoint();
+        pt.x = e.clientX; pt.y = e.clientY;
+        const loc = pt.matrixTransform(svg.getScreenCTM().inverse());
+        if (loc.x >= PLOT.x0 && loc.x <= PLOT.x0 + PLOT.w && loc.y >= PLOT.y0 && loc.y <= PLOT.y0 + PLOT.h) {
+          state.customPts.push({ w: fromX(loc.x), L: fromY(loc.y), custom: true });
+          render();
+        }
+      });
+
+      document.querySelectorAll("[data-l2panel]").forEach(b => b.addEventListener("click", () => setPanel(b.dataset.l2panel)));
+      document.getElementById("l2ShowLine").addEventListener("change", e => { state.showLine = e.target.checked; render(); });
+      document.getElementById("l2ShowAnnot").addEventListener("change", e => { state.showAnnot = e.target.checked; render(); });
+      document.getElementById("l2ShowRes").addEventListener("change", e => { state.showRes = e.target.checked; render(); });
+      document.getElementById("l2ClearPts").addEventListener("click", () => { state.customPts = []; render(); });
+
+      document.getElementById("l2TrueSlope").addEventListener("input", e => { state.trueSlope = Number(e.target.value); document.getElementById("l2TrueSlopeVal").textContent = state.trueSlope.toFixed(2); render(); });
+      document.getElementById("l2TrueInt").addEventListener("input", e => { state.trueInt = Number(e.target.value); document.getElementById("l2TrueIntVal").textContent = state.trueInt.toFixed(1); render(); });
+      document.getElementById("l2Noise").addEventListener("input", e => { state.noise = Number(e.target.value); document.getElementById("l2NoiseVal").textContent = state.noise.toFixed(1); render(); });
+      document.getElementById("l2N").addEventListener("input", e => { state.n = Number(e.target.value); document.getElementById("l2NVal").textContent = state.n; render(); });
+
+      return { render };
+    })();
+
+    // Initial render
+    LAB1.render();
+    LAB2.render();
+  </script>
+</body>
+</html>

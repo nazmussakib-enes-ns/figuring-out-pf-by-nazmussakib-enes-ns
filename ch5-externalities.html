@@ -1,0 +1,1752 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chapter 5: Externalities — Figuring out PF</title>
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS: MATTE DARK (DEFAULT) & WARM-PAPER LIGHT MODE
+       Shared localStorage key: `pf_theme`
+       ========================================================================= */
+    :root {
+      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --radius-lg: 12px;
+      --radius-md: 9px;
+      --radius-sm: 6px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --elevated: #1e293b;
+      --hover: #26354d;
+      --border: #273449;
+      --border-strong: #3b4c68;
+
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --credit: rgba(148, 163, 184, 0.52);
+
+      --cyan: #38bdf8;
+      --cyan-bg: rgba(56, 189, 248, 0.13);
+      --cyan-border: rgba(56, 189, 248, 0.38);
+
+      --emerald: #10b981;
+      --emerald-bg: rgba(16, 185, 129, 0.13);
+      --emerald-border: rgba(16, 185, 129, 0.38);
+
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --amber-border: rgba(245, 158, 11, 0.38);
+
+      --rose: #f43f5e;
+      --rose-bg: rgba(244, 63, 94, 0.13);
+      --rose-border: rgba(244, 63, 94, 0.38);
+
+      --violet: #a78bfa;
+      --violet-bg: rgba(167, 139, 250, 0.13);
+      --violet-border: rgba(167, 139, 250, 0.38);
+
+      --canvas-bg: #080d18;
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
+    }
+
+    [data-theme="light"] {
+      --bg: #f5f2eb;
+      --surface: #ffffff;
+      --elevated: #f8fafc;
+      --hover: #edf2f7;
+      --border: #dcd7cc;
+      --border-strong: #c4bdb0;
+
+      --text: #0f172a;
+      --muted: #475569;
+      --credit: rgba(71, 85, 105, 0.56);
+
+      --cyan: #0284c7;
+      --cyan-bg: rgba(2, 132, 199, 0.09);
+      --cyan-border: rgba(2, 132, 199, 0.32);
+
+      --emerald: #059669;
+      --emerald-bg: rgba(5, 150, 105, 0.09);
+      --emerald-border: rgba(5, 150, 105, 0.32);
+
+      --amber: #d97706;
+      --amber-bg: rgba(217, 119, 6, 0.09);
+      --amber-border: rgba(217, 119, 6, 0.32);
+
+      --rose: #e11d48;
+      --rose-bg: rgba(225, 29, 72, 0.09);
+      --rose-border: rgba(225, 29, 72, 0.32);
+
+      --violet: #7c3aed;
+      --violet-bg: rgba(124, 58, 237, 0.09);
+      --violet-border: rgba(124, 58, 237, 0.32);
+
+      --canvas-bg: #fbfaf7;
+      --shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 220ms var(--ease), color 220ms var(--ease);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 2px solid var(--cyan);
+      outline-offset: 2px;
+    }
+
+    /* =========================================================================
+       STICKY TOP NAVBAR
+       ========================================================================= */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .navbar-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .nav-left, .nav-center, .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link, .theme-btn {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--elevated);
+      color: var(--muted);
+      text-decoration: none;
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 150ms var(--ease);
+    }
+
+    .nav-link:hover, .theme-btn:hover {
+      background: var(--hover);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 0.94rem;
+      letter-spacing: -0.02em;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--rose);
+    }
+
+    .ch-pill {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--rose-bg);
+      color: var(--rose);
+      border: 1px solid var(--rose-border);
+    }
+
+    .fig-pill {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      height: 29px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--elevated);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 150ms var(--ease);
+    }
+
+    .fig-pill:hover {
+      border-color: var(--cyan);
+      color: var(--text);
+      background: var(--hover);
+    }
+
+    .fig-pill.active {
+      background: var(--cyan-bg);
+      border-color: var(--cyan-border);
+      color: var(--cyan);
+    }
+
+    /* =========================================================================
+       MAIN SHELL & LAB SECTIONS
+       ========================================================================= */
+    .shell {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 20px 20px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .lab-section { scroll-margin-top: 72px; }
+
+    .section-head { margin-bottom: 12px; }
+
+    .section-head h1, .section-head h2 {
+      font-size: clamp(1.22rem, 2.2vw, 1.52rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+
+    .section-head p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 3px;
+      max-width: 84ch;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.56fr) minmax(320px, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title { font-size: 0.96rem; font-weight: 700; }
+    .card-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10.5;
+      background: var(--canvas-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .canvas-box.dual-box {
+      aspect-ratio: 16 / 8.8;
+    }
+
+    canvas.econ-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .hint-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .hint-accent { color: var(--amber); font-weight: 600; }
+
+    /* =========================================================================
+       CONTROLS, SLIDERS, READOUTS & THEORY PANELS
+       ========================================================================= */
+    .side-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sec-label {
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+
+    .btn {
+      font-family: var(--font-sans);
+      font-size: 0.77rem;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--elevated);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 150ms var(--ease);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn:hover { background: var(--hover); border-color: var(--cyan); }
+    .btn.active { background: var(--cyan-bg); border-color: var(--cyan-border); color: var(--cyan); }
+    .btn.active-emerald { background: var(--emerald-bg); border-color: var(--emerald-border); color: var(--emerald); }
+    .btn.active-amber { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber); }
+    .btn.active-rose { background: var(--rose-bg); border-color: var(--rose-border); color: var(--rose); }
+    .btn.active-violet { background: var(--violet-bg); border-color: var(--violet-border); color: var(--violet); }
+
+    .btn-primary-full {
+      width: 100%;
+      justify-content: center;
+      background: var(--emerald);
+      color: #042117;
+      border-color: var(--emerald);
+      font-weight: 700;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+    }
+    .btn-primary-full:hover { filter: brightness(1.08); background: var(--emerald); color: #042117; }
+
+    .slider-box {
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      margin-bottom: 9px;
+    }
+
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.77rem;
+      margin-bottom: 5px;
+    }
+
+    .slider-val {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--cyan);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--cyan);
+      cursor: pointer;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 11px;
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 0.77rem;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      margin-bottom: 10px;
+    }
+    .check-row input { accent-color: var(--violet); width: 15px; height: 15px; cursor: pointer; }
+
+    .status-banner {
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.79rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .st-emerald { background: var(--emerald-bg); border-color: var(--emerald-border); color: var(--emerald); }
+    .st-amber { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber); }
+    .st-rose { background: var(--rose-bg); border-color: var(--rose-border); color: var(--rose); }
+    .st-cyan { background: var(--cyan-bg); border-color: var(--cyan-border); color: var(--cyan); }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .metric {
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+    }
+
+    .metric-k { font-size: 0.69rem; color: var(--muted); }
+    .metric-v { font-family: var(--font-mono); font-size: 0.89rem; font-weight: 700; margin-top: 2px; }
+
+    .c-cyan { color: var(--cyan); }
+    .c-emerald { color: var(--emerald); }
+    .c-amber { color: var(--amber); }
+    .c-rose { color: var(--rose); }
+    .c-violet { color: var(--violet); }
+
+    .formula-box {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--emerald);
+      background: var(--canvas-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    .theory-box {
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--cyan);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-size: 0.79rem;
+      color: var(--muted);
+    }
+
+    .theory-box h4 {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--cyan);
+      margin-bottom: 6px;
+    }
+
+    .theory-box ul {
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .theory-box strong { color: var(--text); }
+
+    .subtabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .subtab {
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 150ms var(--ease);
+    }
+
+    .subtab:hover { background: var(--elevated); color: var(--text); }
+    .subtab.active {
+      background: var(--cyan-bg);
+      border-color: var(--cyan-border);
+      color: var(--cyan);
+    }
+
+    /* =========================================================================
+       BOTTOM PAGINATION & DISCREET FOOTER
+       ========================================================================= */
+    .chapter-pager {
+      margin-top: 8px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .pager-link {
+      padding: 9px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.81rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 150ms var(--ease);
+    }
+
+    .pager-link:hover {
+      background: var(--elevated);
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .page-footer {
+      display: flex;
+      justify-content: center;
+      padding-top: 4px;
+    }
+
+    .credit-mark {
+      font-size: 0.72rem;
+      letter-spacing: 0.03em;
+      color: var(--credit);
+      user-select: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- =========================================================================
+       STICKY TOP NAVBAR
+       ========================================================================= -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <div class="nav-left">
+        <a href="index.html" class="nav-link">← Home</a>
+        <span class="brand-title"><span class="brand-dot"></span>Figuring out PF</span>
+        <span class="ch-pill">Ch. 05 — Externalities</span>
+      </div>
+
+      <div class="nav-center" aria-label="Quick jump to Chapter 5 textbook figures">
+        <button class="fig-pill active" data-fig="5.1">5.1</button>
+        <button class="fig-pill" data-fig="5.2">5.2</button>
+        <button class="fig-pill" data-fig="5.4">5.4</button>
+        <button class="fig-pill" data-fig="5.5">5.5</button>
+        <button class="fig-pill" data-fig="5.6">5.6</button>
+        <button class="fig-pill" data-fig="5.7">5.7</button>
+        <button class="fig-pill" data-fig="5.8">5.8</button>
+        <button class="fig-pill" data-fig="5.9">5.9</button>
+      </div>
+
+      <div class="nav-right">
+        <button class="theme-btn" id="themeToggle" aria-label="Toggle Dark and Light Theme">
+          <span id="themeIcon">☀</span>
+          <span id="themeLabel">Paper</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- =======================================================================
+         LAB 1: NEGATIVE EXTERNALITY & WELFARE ANALYSIS (FIGURES 5.1 & 5.2)
+         ======================================================================= -->
+    <section class="lab-section" id="sec-lab1">
+      <div class="section-head">
+        <h1>Lab 1: Negative Externality &amp; Welfare Analysis (Figures 5.1 &amp; 5.2)</h1>
+        <p>When production imposes uncompensated Marginal Damage (<strong>MD</strong>) on third parties, private markets produce where <strong>MB = MPC</strong> (Q₁) instead of the socially efficient <strong>MB = MSC</strong> (Q*).</p>
+      </div>
+
+      <div class="workspace">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title" id="l1Title">Figure 5.1: An Externality Problem (Bart &amp; Lisa)</div>
+              <div class="card-sub">Drag the amber output handle along the horizontal axis to inspect MB, MPC, MD, and MSC at any output Q.</div>
+            </div>
+            <div class="btn-row" style="margin:0;">
+              <button class="btn active" id="l1Mode51">Fig. 5.1: Externality Problem</button>
+              <button class="btn" id="l1Mode52">Fig. 5.2: Gains &amp; Losses (dcg, cdhg, dhg)</button>
+            </div>
+          </div>
+
+          <div class="canvas-box"><canvas id="cvLab1" class="econ-canvas"></canvas></div>
+
+          <div class="hint-bar">
+            <span class="hint-accent">✋ Drag the vertical output line (Q) left/right on the graph, or click "Animate Q₁ → Q*".</span>
+            <button class="btn" id="l1Reset">Reset Textbook Default</button>
+          </div>
+        </div>
+
+        <div class="side-stack">
+          <div class="card">
+            <div class="sec-label">Interactive Controls</div>
+            <button class="btn btn-primary-full" id="l1AnimBtn">▶ Animate Q₁ → Q* (Internalize Externality)</button>
+
+            <div class="slider-box">
+              <div class="slider-top"><span>Inspect Output Level (Q)</span><span class="slider-val c-amber" id="l1QVal">55.6</span></div>
+              <input type="range" id="l1QSlider" min="5" max="85" step="0.5" value="55.6" />
+            </div>
+
+            <div class="slider-box">
+              <div class="slider-top"><span>Marginal Damage Slope (MD)</span><span class="slider-val c-rose" id="l1MdVal">0.60</span></div>
+              <input type="range" id="l1MdSlider" min="0.20" max="1.20" step="0.05" value="0.60" />
+            </div>
+
+            <div class="slider-box">
+              <div class="slider-top"><span>Marginal Private Cost Slope (MPC)</span><span class="slider-val c-cyan" id="l1MpcVal">0.60</span></div>
+              <input type="range" id="l1MpcSlider" min="0.30" max="1.20" step="0.05" value="0.60" />
+            </div>
+
+            <div class="slider-box">
+              <div class="slider-top"><span>Marginal Benefit Intercept (MB)</span><span class="slider-val c-emerald" id="l1MbVal">120</span></div>
+              <input type="range" id="l1MbSlider" min="90" max="150" step="5" value="120" />
+            </div>
+
+            <label class="check-row" id="l1AbfeWrap" style="display:none;">
+              <input type="checkbox" id="l1ShowAbfe" />
+              <span>Highlight abfe = cdhg (Lisa's Damage Reduction under MD)</span>
+            </label>
+
+            <div id="l1Status" class="status-banner st-rose"></div>
+
+            <div class="metrics">
+              <div class="metric"><div class="metric-k">Private Output (Q₁)</div><div class="metric-v c-rose" id="l1Q1">55.6</div></div>
+              <div class="metric"><div class="metric-k">Efficient Output (Q*)</div><div class="metric-v c-emerald" id="l1Qs">41.7</div></div>
+              <div class="metric"><div class="metric-k">Overproduction (Q₁ − Q*)</div><div class="metric-v c-amber" id="l1Over">13.9</div></div>
+              <div class="metric"><div class="metric-k">Bart's Loss (dcg)</div><div class="metric-v c-rose" id="l1Dcg">$173.6</div></div>
+              <div class="metric"><div class="metric-k">Lisa's Gain (cdhg = abfe)</div><div class="metric-v c-violet" id="l1Cdhg">$405.1</div></div>
+              <div class="metric"><div class="metric-k">Net Social Gain (dhg)</div><div class="metric-v c-emerald" id="l1Dhg">$231.5</div></div>
+            </div>
+          </div>
+
+          <div class="theory-box">
+            <h4>Exam Context (Figs. 5.1 &amp; 5.2)</h4>
+            <ul>
+              <li><strong>Externality:</strong> Occurs when one entity's activity directly affects another's welfare outside the price mechanism (e.g., Bart's factory polluting Lisa's river).</li>
+              <li><strong>Bangladesh Brick Kilns:</strong> Kilns pay private fuel/clay costs (<em>MPC</em>) but ignore smoke &amp; dust harming nearby farmers and families (<em>MD</em>), causing overproduction (<em>Q₁ &gt; Q*</em>).</li>
+              <li><strong>Nature of Externalities:</strong> (1) Caused by both consumers &amp; firms; (2) <em>Reciprocal</em> in nature; (3) Can be positive or negative; (4) Public goods are a special case of positive externalities.</li>
+            </ul>
+            <div class="formula-box">MSC = MPC + MD &nbsp;|&nbsp; Net Gain (dhg) = Lisa Gain (cdhg) − Bart Loss (dcg)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         LAB 2: PIGOUVIAN TAX VS. PIGOUVIAN SUBSIDY (FIGURES 5.4 & 5.5)
+         ======================================================================= -->
+    <section class="lab-section" id="sec-lab2">
+      <div class="section-head">
+        <h2>Lab 2: Public Responses — Pigouvian Tax vs. Pigouvian Subsidy (Figures 5.4 &amp; 5.5)</h2>
+        <p>Both a per-unit tax on output (Fig. 5.4) and a per-unit subsidy for <em>not</em> producing (Fig. 5.5) raise Bart's effective marginal cost to <strong>MPC + cd</strong>, achieving the exact same efficient output <strong>Q*</strong>—but with opposite income distributions.</p>
+      </div>
+
+      <div class="workspace">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title" id="l2Title">Figure 5.4: Analysis of a Pigouvian Tax (Revenue ijcd)</div>
+              <div class="card-sub">Adjust the policy rate to see how MPC + t shifts, how output responds, and where Deadweight Loss appears if t ≠ cd.</div>
+            </div>
+            <div class="btn-row" style="margin:0;">
+              <button class="btn active" id="l2Mode54">Fig. 5.4: Pigouvian Tax</button>
+              <button class="btn" id="l2Mode55">Fig. 5.5: Pigouvian Subsidy</button>
+            </div>
+          </div>
+
+          <div class="canvas-box"><canvas id="cvLab2" class="econ-canvas"></canvas></div>
+
+          <div class="hint-bar">
+            <span class="hint-accent">💡 Compare Tax Revenue rectangle <strong>ijcd</strong> (Fig. 5.4) with Subsidy Cost rectangle <strong>dfhc</strong> (Fig. 5.5).</span>
+            <button class="btn active-emerald" id="l2SnapBtn">Snap to Optimal (cd = MD at Q*)</button>
+          </div>
+        </div>
+
+        <div class="side-stack">
+          <div class="card">
+            <div class="sec-label">Policy Rate Controls</div>
+
+            <div class="slider-box">
+              <div class="slider-top"><span id="l2RateLbl">Pigouvian Tax Rate (t)</span><span class="slider-val c-amber" id="l2RateVal">$25.00 / unit</span></div>
+              <input type="range" id="l2RateSlider" min="0" max="80" step="0.5" value="25" />
+            </div>
+
+            <div class="slider-box">
+              <div class="slider-top"><span>Marginal Damage Slope (MD)</span><span class="slider-val c-rose" id="l2MdVal">0.60</span></div>
+              <input type="range" id="l2MdSlider" min="0.20" max="1.20" step="0.05" value="0.60" />
+            </div>
+
+            <div id="l2Status" class="status-banner st-emerald"></div>
+
+            <div class="metrics">
+              <div class="metric"><div class="metric-k">Optimal Rate (cd = MD at Q*)</div><div class="metric-v c-emerald" id="l2OptRate">$25.00</div></div>
+              <div class="metric"><div class="metric-k">Current Policy Rate</div><div class="metric-v c-amber" id="l2CurRate">$25.00</div></div>
+              <div class="metric"><div class="metric-k">Resulting Output (Q_policy)</div><div class="metric-v c-cyan" id="l2QPol">41.7</div></div>
+              <div class="metric"><div class="metric-k" id="l2RectLbl">Tax Revenue (ijcd)</div><div class="metric-v c-violet" id="l2RectVal">$1,041.7</div></div>
+            </div>
+          </div>
+
+          <div class="theory-box">
+            <h4>Tax vs. Subsidy: Practical Problems</h4>
+            <ul>
+              <li><strong>Same Q*, Opposite Distribution:</strong> Under a tax, Bart pays <strong>ijcd</strong> to the government; under a subsidy, taxpayers pay <strong>dfhc</strong> to Bart for forgone units (<em>Q₁ − Q*</em>).</li>
+              <li><strong>Measuring MD:</strong> Estimating exact marginal damage at <em>Q*</em> is difficult in practice.</li>
+              <li><strong>Reciprocity Warning:</strong> Compensating victims directly can encourage more victims to locate near pollution.</li>
+              <li><strong>Subsidy Entry Trap:</strong> Subsidies raise firm profits, attracting new polluting firms in the long run—and raise ethical objections to "paying polluters."</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         LAB 3: POLLUTION REDUCTION & EMISSIONS FEES (FIGS. 5.6, 5.7, 5.8, 5.9)
+         ======================================================================= -->
+    <section class="lab-section" id="sec-lab3">
+      <div class="section-head">
+        <h2>Lab 3: Pollution Reduction &amp; Cost-Effective Emissions Fees (Figures 5.6–5.9)</h2>
+        <p>Reframe the axis as <em>pollution reduction</em> (e). When multiple polluters have different abatement costs (Bart vs. Homer), a uniform mandate wastes resources—whereas a single emissions fee equalizes marginal costs (<strong>MC_B = MC_H = f'</strong>).</p>
+      </div>
+
+      <div class="subtabs">
+        <button class="subtab active" id="l3SubA">Figs. 5.6 &amp; 5.7: Single Polluter Emissions Fee</button>
+        <button class="subtab" id="l3SubB">Figs. 5.8 &amp; 5.9: Bart vs. Homer (Uniform vs. Cost-Effective Fee)</button>
+      </div>
+
+      <!-- SUB-VIEW A: FIGS 5.6 & 5.7 -->
+      <div id="l3ViewA" class="workspace">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title" id="l3aTitle">Figure 5.6: Market for Pollution Reduction (MSB = MC at e*)</div>
+              <div class="card-sub">Drag the horizontal emissions fee line f up or down directly on the canvas to see Bart's chosen reduction.</div>
+            </div>
+            <div class="btn-row" style="margin:0;">
+              <button class="btn active" id="l3aMode56">Fig. 5.6: Equilibrium e*</button>
+              <button class="btn" id="l3aMode57">Fig. 5.7: Emissions Fee f*</button>
+            </div>
+          </div>
+
+          <div class="canvas-box"><canvas id="cvLab3A" class="econ-canvas"></canvas></div>
+
+          <div class="hint-bar">
+            <span class="hint-accent">✋ Drag the horizontal Emissions Fee line (f) on the canvas to test under- or over-abatement DWL.</span>
+            <button class="btn active-emerald" id="l3aSnap">Snap to Optimal f* ($45)</button>
+          </div>
+        </div>
+
+        <div class="side-stack">
+          <div class="card">
+            <div class="sec-label">Emissions Fee Control</div>
+            <div class="slider-box">
+              <div class="slider-top"><span>Emissions Fee (f)</span><span class="slider-val c-amber" id="l3aFVal">$45.00 / unit</span></div>
+              <input type="range" id="l3aFSlider" min="15" max="80" step="1" value="45" />
+            </div>
+
+            <div id="l3aStatus" class="status-banner st-emerald"></div>
+
+            <div class="metrics">
+              <div class="metric"><div class="metric-k">Optimal Reduction (e*)</div><div class="metric-v c-emerald">50.0 units</div></div>
+              <div class="metric"><div class="metric-k">Bart's Chosen Reduction</div><div class="metric-v c-cyan" id="l3aEVal">50.0 units</div></div>
+              <div class="metric"><div class="metric-k">MSB at Chosen e</div><div class="metric-v c-violet" id="l3aMsb">$45.00</div></div>
+              <div class="metric"><div class="metric-k">Deadweight Loss (DWL)</div><div class="metric-v c-rose" id="l3aDwl">$0.0</div></div>
+            </div>
+          </div>
+
+          <div class="theory-box">
+            <h4>How an Emissions Fee Works (Figs. 5.6–5.7)</h4>
+            <ul>
+              <li><strong>Optimal Abatement (e*):</strong> Where Marginal Social Benefit of cleaner air equals Marginal Cost of abatement (<strong>MSB = MC</strong>).</li>
+              <li><strong>Polluter's Rule:</strong> Facing fee <strong>f*</strong>, Bart cuts pollution whenever <em>MC &lt; f*</em> and pays the fee whenever <em>MC &gt; f*</em>—stopping right at <strong>e*</strong>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-VIEW B: FIGS 5.8 & 5.9 (BART VS HOMER DUAL SYNCED CANVASES) -->
+      <div id="l3ViewB" class="workspace" style="display:none;">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title" id="l3bTitle">Figures 5.8 &amp; 5.9: Bart vs. Homer — Cost-Effective Emissions Fee (f' = $50)</div>
+              <div class="card-sub">Both emit 90 units/yr (180 total). Target reduction = 100 units/yr. Bart has low MC_B = (2/3)e; Homer has high MC_H = 2e.</div>
+            </div>
+            <div class="btn-row" style="margin:0;">
+              <button class="btn" id="l3bMode58">Fig. 5.8: Uniform Mandate (50/50)</button>
+              <button class="btn active" id="l3bMode59">Fig. 5.9: Cost-Effective Fee (f'=$50)</button>
+            </div>
+          </div>
+
+          <div class="canvas-box dual-box"><canvas id="cvLab3B" class="econ-canvas"></canvas></div>
+
+          <div class="hint-bar">
+            <span class="hint-accent" id="l3bHint">💡 At f' = $50, Bart cuts 75 units (pays $750 tax) and Homer cuts 25 units (pays $3,250 tax) — saving $833.33 in total abatement cost!</span>
+          </div>
+        </div>
+
+        <div class="side-stack">
+          <div class="card">
+            <div class="sec-label" id="l3bCtrlTitle">Emissions Fee Slider (Fig. 5.9)</div>
+
+            <!-- Fig 5.8 Manual Split Slider -->
+            <div class="slider-box" id="l3bSplitBox" style="display:none;">
+              <div class="slider-top"><span>Manual Split: Bart's Reduction (e_B)</span><span class="slider-val c-cyan" id="l3bSplitVal">50 Bart / 50 Homer</span></div>
+              <input type="range" id="l3bSplitSlider" min="10" max="90" step="1" value="50" />
+            </div>
+
+            <!-- Fig 5.9 Emissions Fee Slider -->
+            <div class="slider-box" id="l3bFeeBox">
+              <div class="slider-top"><span>Shared Emissions Fee (f')</span><span class="slider-val c-amber" id="l3bFeeVal">$50 / unit</span></div>
+              <input type="range" id="l3bFeeSlider" min="10" max="60" step="1" value="50" />
+            </div>
+
+            <div id="l3bStatus" class="status-banner st-emerald"></div>
+
+            <div class="metrics">
+              <div class="metric"><div class="metric-k">Bart (e_B | MC_B)</div><div class="metric-v c-cyan" id="l3bBart">75 u | $50.00</div></div>
+              <div class="metric"><div class="metric-k">Homer (e_H | MC_H)</div><div class="metric-v c-rose" id="l3bHomer">25 u | $50.00</div></div>
+              <div class="metric"><div class="metric-k">Total Reduction (e_B + e_H)</div><div class="metric-v c-amber" id="l3bTotRed">100 units</div></div>
+              <div class="metric"><div class="metric-k">Total Abatement Cost</div><div class="metric-v c-emerald" id="l3bTotCost">$2,500.00</div></div>
+              <div class="metric"><div class="metric-k">Bart's Tax Payment</div><div class="metric-v c-cyan" id="l3bTaxB">$750</div></div>
+              <div class="metric"><div class="metric-k">Homer's Tax Payment</div><div class="metric-v c-rose" id="l3bTaxH">$3,250</div></div>
+            </div>
+          </div>
+
+          <div class="theory-box">
+            <h4>Why Uniform Mandates Fail (Figs. 5.8–5.9)</h4>
+            <ul>
+              <li><strong>Uniform 50/50 Cost:</strong> At 50 units each, Homer's MC ($100) is 3× Bart's MC ($33.33). Total abatement cost = $833.33 + $2,500 = <strong>$3,333.33</strong>.</li>
+              <li><strong>Cost-Effective Rule:</strong> Shifting 25 units from Homer to Bart equalizes <strong>MC_B = MC_H = $50</strong>, cutting total cost to <strong>$2,500.00</strong> (a <strong>$833.33</strong> savings!).</li>
+              <li><strong>Advantage of Fee f':</strong> Regulators don't need to know each firm's MC curve—each firm automatically abates until <em>MC = f'</em>.</li>
+            </ul>
+            <div class="formula-box">Cost-Effective Abatement: MC_Bart = MC_Homer = f'</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         BOTTOM CHAPTER PAGINATION & DISCREET FOOTER
+         ======================================================================= -->
+    <nav class="chapter-pager" aria-label="Chapter pagination">
+      <a href="ch4-public-goods.html" class="pager-link">← Ch. 4: Public Goods</a>
+      <a href="index.html" class="pager-link">Home</a>
+      <a href="ch7-education.html" class="pager-link">Ch. 7: Education →</a>
+    </nav>
+
+    <footer class="page-footer">
+      <span class="credit-mark">made by Nazmus Sakib-enes-ns</span>
+    </footer>
+  </main>
+
+  <script>
+    /* =========================================================================
+       1. THEME MANAGEMENT (`pf_theme`) & CANVAS PALETTE
+       ========================================================================= */
+    function getC() {
+      const dark = document.documentElement.getAttribute("data-theme") !== "light";
+      return dark ? {
+        bg: "#080d18",
+        grid: "rgba(148, 163, 184, 0.13)",
+        axis: "#64748b",
+        text: "#e2e8f0",
+        muted: "#94a3b8",
+        cyan: "#38bdf8",
+        emerald: "#10b981",
+        amber: "#f59e0b",
+        rose: "#f43f5e",
+        violet: "#a78bfa",
+        roseFill: "rgba(244, 63, 94, 0.24)",
+        emeraldFill: "rgba(16, 185, 129, 0.26)",
+        amberFill: "rgba(245, 158, 11, 0.22)",
+        violetFill: "rgba(167, 139, 250, 0.22)",
+        cyanFill: "rgba(56, 189, 248, 0.22)",
+        pillBg: "rgba(11, 17, 32, 0.94)"
+      } : {
+        bg: "#fbfaf7",
+        grid: "rgba(71, 85, 105, 0.12)",
+        axis: "#475569",
+        text: "#0f172a",
+        muted: "#475569",
+        cyan: "#0284c7",
+        emerald: "#059669",
+        amber: "#d97706",
+        rose: "#e11d48",
+        violet: "#7c3aed",
+        roseFill: "rgba(225, 29, 72, 0.18)",
+        emeraldFill: "rgba(5, 150, 105, 0.20)",
+        amberFill: "rgba(217, 119, 6, 0.18)",
+        violetFill: "rgba(124, 58, 237, 0.16)",
+        cyanFill: "rgba(2, 132, 199, 0.18)",
+        pillBg: "rgba(255, 255, 255, 0.95)"
+      };
+    }
+
+    function applyTheme(t) {
+      document.documentElement.setAttribute("data-theme", t);
+      try { localStorage.setItem("pf_theme", t); } catch (e) {}
+      document.getElementById("themeIcon").textContent = t === "dark" ? "☀" : "☾";
+      document.getElementById("themeLabel").textContent = t === "dark" ? "Paper" : "Slate";
+      renderAll();
+    }
+
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+    });
+
+    /* =========================================================================
+       2. HIGH-DPI CANVAS UTILITIES
+       ========================================================================= */
+    function prepCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(300, Math.round(rect.width));
+      const h = Math.max(220, Math.round(rect.height));
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function ptrPos(cv, e) {
+      const r = cv.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+
+    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+    function drawAxes(ctx, pad, w, h, C, xLbl, yLbl) {
+      const plot = { x0: pad.l, y0: pad.t, w: w - pad.l - pad.r, h: h - pad.t - pad.b };
+      ctx.fillStyle = C.bg;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = C.axis;
+      ctx.fillStyle = C.axis;
+      ctx.lineWidth = 1.7;
+      // Y-axis + arrow
+      ctx.beginPath();
+      ctx.moveTo(plot.x0, plot.y0 + plot.h);
+      ctx.lineTo(plot.x0, plot.y0);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(plot.x0, plot.y0 - 4);
+      ctx.lineTo(plot.x0 - 4, plot.y0 + 4);
+      ctx.lineTo(plot.x0 + 4, plot.y0 + 4);
+      ctx.closePath(); ctx.fill();
+
+      // X-axis + arrow
+      ctx.beginPath();
+      ctx.moveTo(plot.x0, plot.y0 + plot.h);
+      ctx.lineTo(plot.x0 + plot.w, plot.y0 + plot.h);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(plot.x0 + plot.w + 4, plot.y0 + plot.h);
+      ctx.lineTo(plot.x0 + plot.w - 4, plot.y0 + plot.h - 4);
+      ctx.lineTo(plot.x0 + plot.w - 4, plot.y0 + plot.h + 4);
+      ctx.closePath(); ctx.fill();
+
+      ctx.font = "600 11.5px " + getComputedStyle(document.body).getPropertyValue("--font-sans");
+      ctx.fillStyle = C.muted;
+      ctx.textAlign = "center";
+      ctx.fillText(xLbl, plot.x0 + plot.w / 2, plot.y0 + plot.h + 38);
+      ctx.textAlign = "right";
+      ctx.fillText(yLbl, plot.x0 - 10, plot.y0 + 6);
+
+      return plot;
+    }
+
+    function drawPill(ctx, x, y, text, color, bg, border) {
+      ctx.save();
+      ctx.font = "700 10.5px " + getComputedStyle(document.body).getPropertyValue("--font-mono");
+      const tw = ctx.measureText(text).width;
+      const pw = tw + 11, ph = 18;
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = border || color;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(x - pw / 2, y - ph / 2, pw, ph, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, x, y + 0.5);
+      ctx.restore();
+    }
+
+    function drawVertex(ctx, x, y, letter, color, dx = 0, dy = -12) {
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.font = "italic 700 12.5px " + getComputedStyle(document.body).getPropertyValue("--font-sans");
+      ctx.textAlign = "center";
+      ctx.fillText(letter, x + dx, y + dy);
+    }
+
+    /* =========================================================================
+       3. LAB 1: NEGATIVE EXTERNALITY & WELFARE ANALYSIS (FIGS. 5.1 & 5.2)
+       ========================================================================= */
+    const LAB1 = (() => {
+      const cv = document.getElementById("cvLab1");
+      const state = {
+        mode: "5.1", // "5.1" or "5.2"
+        mbInt: 120,
+        mpcSlope: 0.60,
+        mdSlope: 0.60,
+        Q: 55.56,
+        showAbfe: false,
+        drag: false,
+        animId: null
+      };
+
+      const MB = q => state.mbInt - 1.2 * q;
+      const MPC = q => 20 + state.mpcSlope * q;
+      const MD = q => state.mdSlope * q;
+      const MSC = q => MPC(q) + MD(q);
+
+      function solve() {
+        const Q1 = (state.mbInt - 20) / (1.2 + state.mpcSlope);
+        const Qs = (state.mbInt - 20) / (1.2 + state.mpcSlope + state.mdSlope);
+        const dQ = Q1 - Qs;
+        const bartLoss = 0.5 * (MB(Qs) - MPC(Qs)) * dQ; // triangle dcg
+        const lisaGain = 0.5 * (MD(Qs) + MD(Q1)) * dQ;  // trapezoid abfe = cdhg
+        const netGain = lisaGain - bartLoss;            // triangle dhg
+        return { Q1, Qs, dQ, bartLoss, lisaGain, netGain };
+      }
+
+      function render() {
+        const C = getC();
+        const { ctx, w, h } = prepCanvas(cv);
+        const pad = { l: 58, r: 32, t: 28, b: 48 };
+        const plot = drawAxes(ctx, pad, w, h, C, "Output Q per year →", "$");
+
+        const maxQ = 95, maxP = 160;
+        const toX = q => plot.x0 + (q / maxQ) * plot.w;
+        const toY = p => plot.y0 + plot.h - (p / maxP) * plot.h;
+
+        // Grid
+        ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+        for (let p = 40; p <= 140; p += 20) {
+          ctx.beginPath(); ctx.moveTo(plot.x0, toY(p)); ctx.lineTo(plot.x0 + plot.w, toY(p)); ctx.stroke();
+          ctx.fillStyle = C.muted; ctx.font = "600 10px " + getComputedStyle(document.body).getPropertyValue("--font-mono");
+          ctx.textAlign = "right"; ctx.fillText("$" + p, plot.x0 - 8, toY(p) + 3.5);
+        }
+
+        const s = solve();
+
+        // Fig. 5.2 Shaded Welfare Areas
+        if (state.mode === "5.2") {
+          // dcg (Bart's loss)
+          ctx.fillStyle = C.roseFill;
+          ctx.beginPath();
+          ctx.moveTo(toX(s.Qs), toY(MB(s.Qs)));
+          ctx.lineTo(toX(s.Qs), toY(MPC(s.Qs)));
+          ctx.lineTo(toX(s.Q1), toY(MB(s.Q1)));
+          ctx.closePath(); ctx.fill();
+
+          // dhg (Net social gain)
+          ctx.fillStyle = C.emeraldFill;
+          ctx.beginPath();
+          ctx.moveTo(toX(s.Qs), toY(MB(s.Qs)));
+          ctx.lineTo(toX(s.Q1), toY(MSC(s.Q1)));
+          ctx.lineTo(toX(s.Q1), toY(MB(s.Q1)));
+          ctx.closePath(); ctx.fill();
+
+          // Optional abfe highlight (= cdhg)
+          if (state.showAbfe) {
+            ctx.fillStyle = C.violetFill;
+            ctx.beginPath();
+            ctx.moveTo(toX(s.Qs), toY(0));
+            ctx.lineTo(toX(s.Qs), toY(MD(s.Qs)));
+            ctx.lineTo(toX(s.Q1), toY(MD(s.Q1)));
+            ctx.lineTo(toX(s.Q1), toY(0));
+            ctx.closePath(); ctx.fill();
+            drawPill(ctx, toX((s.Qs + s.Q1) / 2), toY(MD(s.Qs) * 0.45), "abfe = cdhg", C.violet, C.pillBg, C.violet);
+          }
+        }
+
+        // Draw 4 curves (clipped to plot)
+        ctx.save();
+        ctx.beginPath(); ctx.rect(plot.x0, plot.y0, plot.w, plot.h); ctx.clip();
+
+        // MB
+        ctx.strokeStyle = C.emerald; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(toX(0), toY(MB(0))); ctx.lineTo(toX(maxQ), toY(MB(maxQ))); ctx.stroke();
+        // MPC
+        ctx.strokeStyle = C.cyan; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(toX(0), toY(MPC(0))); ctx.lineTo(toX(maxQ), toY(MPC(maxQ))); ctx.stroke();
+        // MD
+        ctx.strokeStyle = C.violet; ctx.lineWidth = 2.1; ctx.setLineDash([6, 4]);
+        ctx.beginPath(); ctx.moveTo(toX(0), toY(0)); ctx.lineTo(toX(maxQ), toY(MD(maxQ))); ctx.stroke();
+        ctx.setLineDash([]);
+        // MSC = MPC + MD
+        ctx.strokeStyle = C.rose; ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.moveTo(toX(0), toY(MSC(0))); ctx.lineTo(toX(maxQ), toY(MSC(maxQ))); ctx.stroke();
+        ctx.restore();
+
+        // Curve labels
+        ctx.font = "700 11px " + getComputedStyle(document.body).getPropertyValue("--font-mono");
+        ctx.textAlign = "left";
+        ctx.fillStyle = C.emerald; ctx.fillText("MB", toX(Math.min(86, (state.mbInt - 12) / 1.2)), toY(14));
+        ctx.fillStyle = C.cyan; ctx.fillText("MPC", toX(78), toY(MPC(78)) - 8);
+        ctx.fillStyle = C.violet; ctx.fillText("MD", toX(78), toY(MD(78)) - 8);
+        const mscLblQ = Math.min(72, (144 - 20) / (state.mpcSlope + state.mdSlope));
+        ctx.fillStyle = C.rose; ctx.fillText("MSC = MPC + MD", toX(mscLblQ) - 36, toY(MSC(mscLblQ)) - 10);
+
+        // Dashed vertical lines at Q* and Q1
+        ctx.save(); ctx.setLineDash([4, 4]); ctx.lineWidth = 1.4;
+        ctx.strokeStyle = C.emerald;
+        ctx.beginPath(); ctx.moveTo(toX(s.Qs), toY(MB(s.Qs))); ctx.lineTo(toX(s.Qs), toY(0)); ctx.stroke();
+        ctx.strokeStyle = C.rose;
+        ctx.beginPath(); ctx.moveTo(toX(s.Q1), toY(MSC(s.Q1))); ctx.lineTo(toX(s.Q1), toY(0)); ctx.stroke();
+        ctx.restore();
+
+        drawPill(ctx, toX(s.Qs), toY(0) + 15, "Q* (Efficient)", C.emerald, C.pillBg, C.emerald);
+        drawPill(ctx, toX(s.Q1), toY(0) + 15, "Q₁ (Actual)", C.rose, C.pillBg, C.rose);
+
+        // Exact textbook vertices a, b, c, d, e, f, g, h in Fig 5.2 mode
+        if (state.mode === "5.2") {
+          drawVertex(ctx, toX(s.Qs), toY(0), "a", C.muted, -10, -6);
+          drawVertex(ctx, toX(s.Qs), toY(MD(s.Qs)), "b", C.violet, -12, 4);
+          drawVertex(ctx, toX(s.Qs), toY(MPC(s.Qs)), "c", C.cyan, -12, 4);
+          drawVertex(ctx, toX(s.Qs), toY(MB(s.Qs)), "d", C.emerald, -12, -8);
+          drawVertex(ctx, toX(s.Q1), toY(0), "e", C.muted, 10, -6);
+          drawVertex(ctx, toX(s.Q1), toY(MD(s.Q1)), "f", C.violet, 12, 4);
+          drawVertex(ctx, toX(s.Q1), toY(MB(s.Q1)), "g", C.rose, 12, 4);
+          drawVertex(ctx, toX(s.Q1), toY(MSC(s.Q1)), "h", C.rose, 12, -8);
+        }
+
+        // Draggable inspection line Q
+        const qx = toX(state.Q);
+        ctx.save(); ctx.strokeStyle = C.amber; ctx.lineWidth = 2; ctx.setLineDash([5, 3]);
+        ctx.beginPath(); ctx.moveTo(qx, plot.y0); ctx.lineTo(qx, plot.y0 + plot.h); ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = C.amber; ctx.strokeStyle = C.bg; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(qx, plot.y0 + plot.h, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        drawPill(ctx, qx, plot.y0 + 14, `Q = ${state.Q.toFixed(1)}`, C.amber, C.pillBg, C.amber);
+
+        // Update DOM Readouts
+        document.getElementById("l1QVal").textContent = state.Q.toFixed(1);
+        document.getElementById("l1MdVal").textContent = state.mdSlope.toFixed(2);
+        document.getElementById("l1MpcVal").textContent = state.mpcSlope.toFixed(2);
+        document.getElementById("l1MbVal").textContent = state.mbInt;
+
+        document.getElementById("l1Q1").textContent = s.Q1.toFixed(1);
+        document.getElementById("l1Qs").textContent = s.Qs.toFixed(1);
+        document.getElementById("l1Over").textContent = s.dQ.toFixed(1);
+        document.getElementById("l1Dcg").textContent = "$" + s.bartLoss.toFixed(1);
+        document.getElementById("l1Cdhg").textContent = "$" + s.lisaGain.toFixed(1);
+        document.getElementById("l1Dhg").textContent = "$" + s.netGain.toFixed(1);
+
+        const st = document.getElementById("l1Status");
+        const diff = MB(state.Q) - MSC(state.Q);
+        if (Math.abs(diff) < 2.2) {
+          st.className = "status-banner st-emerald";
+          st.innerHTML = `<span>★ Socially Efficient (Q ≈ Q*)</span><span>MB = MSC ($${MB(state.Q).toFixed(1)})</span>`;
+        } else if (diff < 0) {
+          st.className = "status-banner st-rose";
+          st.innerHTML = `<span>Overproduction (MSC &gt; MB)</span><span>Contract Q toward ${s.Qs.toFixed(1)}</span>`;
+        } else {
+          st.className = "status-banner st-amber";
+          st.innerHTML = `<span>Underproduction (MB &gt; MSC)</span><span>Expand Q toward ${s.Qs.toFixed(1)}</span>`;
+        }
+      }
+
+      function setMode(m) {
+        state.mode = m;
+        document.getElementById("l1Mode51").classList.toggle("active", m === "5.1");
+        document.getElementById("l1Mode52").classList.toggle("active", m === "5.2");
+        document.getElementById("l1AbfeWrap").style.display = m === "5.2" ? "flex" : "none";
+        document.getElementById("l1Title").textContent = m === "5.1"
+          ? "Figure 5.1: An Externality Problem (Bart & Lisa)"
+          : "Figure 5.2: Gains & Losses from Moving Q₁ → Q* (dcg, cdhg, dhg)";
+        render();
+      }
+
+      function dragQ(e) {
+        const p = ptrPos(cv, e), r = cv.getBoundingClientRect();
+        const pad = { l: 58, r: 32 };
+        state.Q = clamp(((p.x - pad.l) / (r.width - pad.l - pad.r)) * 95, 5, 85);
+        document.getElementById("l1QSlider").value = state.Q.toFixed(1);
+        render();
+      }
+      cv.addEventListener("pointerdown", e => { state.drag = true; cv.setPointerCapture(e.pointerId); dragQ(e); });
+      cv.addEventListener("pointermove", e => { if (state.drag) dragQ(e); });
+      cv.addEventListener("pointerup", () => { state.drag = false; });
+
+      document.getElementById("l1Mode51").addEventListener("click", () => { setMode("5.1"); setActiveFig("5.1"); });
+      document.getElementById("l1Mode52").addEventListener("click", () => { setMode("5.2"); setActiveFig("5.2"); });
+      document.getElementById("l1QSlider").addEventListener("input", e => { state.Q = Number(e.target.value); render(); });
+      document.getElementById("l1MdSlider").addEventListener("input", e => { state.mdSlope = Number(e.target.value); render(); });
+      document.getElementById("l1MpcSlider").addEventListener("input", e => { state.mpcSlope = Number(e.target.value); render(); });
+      document.getElementById("l1MbSlider").addEventListener("input", e => { state.mbInt = Number(e.target.value); render(); });
+      document.getElementById("l1ShowAbfe").addEventListener("change", e => { state.showAbfe = e.target.checked; render(); });
+
+      document.getElementById("l1Reset").addEventListener("click", () => {
+        state.mbInt = 120; state.mpcSlope = 0.60; state.mdSlope = 0.60;
+        const s = solve(); state.Q = s.Q1;
+        document.getElementById("l1MbSlider").value = 120;
+        document.getElementById("l1MpcSlider").value = 0.60;
+        document.getElementById("l1MdSlider").value = 0.60;
+        document.getElementById("l1QSlider").value = s.Q1.toFixed(1);
+        render();
+      });
+
+      document.getElementById("l1AnimBtn").addEventListener("click", () => {
+        setMode("5.2");
+        setActiveFig("5.2");
+        if (state.animId) cancelAnimationFrame(state.animId);
+        const s = solve();
+        const t0 = performance.now(), dur = 1200;
+        function step(now) {
+          const f = Math.min(1, (now - t0) / dur);
+          const ease = 1 - Math.pow(1 - f, 3);
+          state.Q = s.Q1 + (s.Qs - s.Q1) * ease;
+          document.getElementById("l1QSlider").value = state.Q.toFixed(1);
+          render();
+          if (f < 1) state.animId = requestAnimationFrame(step);
+        }
+        state.animId = requestAnimationFrame(step);
+      });
+
+      return { render, setMode };
+    })();
+
+    /* =========================================================================
+       4. LAB 2: PIGOUVIAN TAX VS. PIGOUVIAN SUBSIDY (FIGS. 5.4 & 5.5)
+       ========================================================================= */
+    const LAB2 = (() => {
+      const cv = document.getElementById("cvLab2");
+      const state = { mode: "5.4", mdSlope: 0.60, rate: 25.0 };
+
+      const MB = q => 120 - 1.2 * q;
+      const MPC = q => 20 + 0.6 * q;
+      const MD = q => state.mdSlope * q;
+      const MSC = q => MPC(q) + MD(q);
+
+      function render() {
+        const C = getC();
+        const { ctx, w, h } = prepCanvas(cv);
+        const pad = { l: 58, r: 32, t: 28, b: 48 };
+        const plot = drawAxes(ctx, pad, w, h, C, "Output Q per year →", "$");
+
+        const maxQ = 95, maxP = 160;
+        const toX = q => plot.x0 + (q / maxQ) * plot.w;
+        const toY = p => plot.y0 + plot.h - (p / maxP) * plot.h;
+
+        ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+        for (let p = 40; p <= 140; p += 20) {
+          ctx.beginPath(); ctx.moveTo(plot.x0, toY(p)); ctx.lineTo(plot.x0 + plot.w, toY(p)); ctx.stroke();
+          ctx.fillStyle = C.muted; ctx.font = "600 10px " + getComputedStyle(document.body).getPropertyValue("--font-mono");
+          ctx.textAlign = "right"; ctx.fillText("$" + p, plot.x0 - 8, toY(p) + 3.5);
+        }
+
+        const Q1 = (120 - 20) / 1.8;
+        const Qs = (120 - 20) / (1.8 + state.mdSlope);
+        const optRate = MD(Qs); // cd
+        const Qpol = clamp((120 - 20 - state.rate) / 1.8, 0, Q1);
+        const Ppol = MB(Qpol), MPCpol = MPC(Qpol);
+
+        // Shaded Policy Rectangle
+        if (state.mode === "5.4") {
+          // Tax Revenue rectangle ijcd (0..Qpol, MPCpol..Ppol)
+          ctx.fillStyle = C.amberFill;
+          ctx.fillRect(toX(0), toY(Ppol), toX(Qpol) - toX(0), toY(MPCpol) - toY(Ppol));
+          if (state.rate > 4 && Qpol > 8) {
+            drawPill(ctx, toX(Qpol * 0.5), toY((Ppol + MPCpol) / 2), "Tax Revenue (ijcd)", C.amber, C.pillBg, C.amber);
+          }
+        } else {
+          // Subsidy Cost rectangle dfhc (Qpol..Q1, MPCpol..Ppol)
+          ctx.fillStyle = C.violetFill;
+          ctx.fillRect(toX(Qpol), toY(Ppol), toX(Q1) - toX(Qpol), toY(MPCpol) - toY(Ppol));
+          if (state.rate > 4 && (Q1 - Qpol) > 4) {
+            drawPill(ctx, toX((Qpol + Q1) / 2), toY((Ppol + MPCpol) / 2), "Subsidy (dfhc)", C.violet, C.pillBg, C.violet);
+          }
+        }
+
+        // Remaining DWL if rate != optRate
+        if (Math.abs(state.rate - optRate) > 1.2) {
+          ctx.fillStyle = C.roseFill;
+          ctx.beginPath();
+          ctx.moveTo(toX(Qs), toY(MB(Qs)));
+          ctx.lineTo(toX(Qpol), toY(MB(Qpol)));
+          ctx.lineTo(toX(Qpol), toY(MSC(Qpol)));
+          ctx.closePath(); ctx.fill();
+        }
+
+        // Curves
+        ctx.save(); ctx.beginPath(); ctx.rect(plot.x0, plot.y0, plot.w, plot.h); ctx.clip();
+        ctx.strokeStyle = C.emerald; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(toX(0), toY(MB(0))); ctx.lineTo(toX(maxQ), toY(MB(maxQ))); ctx.stroke();
+        ctx.strokeStyle = C.cyan; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(toX(0), toY(MPC(0))); ctx.lineTo(toX(maxQ), toY(MPC(maxQ))); ctx.stroke();
+        ctx.strokeStyle = C.rose; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.moveTo(toX(0), toY(MSC(0))); ctx.lineTo(toX(maxQ), toY(MSC(maxQ))); ctx.stroke();
+
+        // Shifted MPC + rate
+        ctx.strokeStyle = state.mode === "5.4" ? C.amber : C.violet;
+        ctx.lineWidth = 2.8;
+        ctx.beginPath();
+        ctx.moveTo(toX(0), toY(MPC(0) + state.rate));
+        ctx.lineTo(toX(maxQ), toY(MPC(maxQ) + state.rate));
+        ctx.stroke();
+        ctx.restore();
+
+        // Labels
+        ctx.font = "700 11px " + getComputedStyle(document.body).getPropertyValue("--font-mono");
+        ctx.textAlign = "left";
+        ctx.fillStyle = C.emerald; ctx.fillText("MB", toX(82), toY(18));
+        ctx.fillStyle = C.cyan; ctx.fillText("MPC", toX(78), toY(MPC(78)) - 7);
+        ctx.fillStyle = C.rose; ctx.fillText("MSC", toX(62), toY(MSC(62)) - 9);
+        ctx.fillStyle = state.mode === "5.4" ? C.amber : C.violet;
+        ctx.fillText(state.mode === "5.4" ? "MPC + t" : "MPC + s", toX(68), toY(MPC(68) + state.rate) - 8);
+
+        // Dashed guides & textbook vertices
+        ctx.save(); ctx.setLineDash([4, 4]); ctx.lineWidth = 1.3; ctx.strokeStyle = C.axis;
+        ctx.beginPath(); ctx.moveTo(toX(Qpol), toY(Ppol)); ctx.lineTo(toX(Qpol), toY(0)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(toX(0), toY(Ppol)); ctx.lineTo(toX(Qpol), toY(Ppol)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(toX(0), toY(MPCpol)); ctx.lineTo(toX(Qpol), toY(MPCpol)); ctx.stroke();
+        if (state.mode === "5.5") {
+          ctx.beginPath(); ctx.moveTo(toX(Q1), toY(Ppol)); ctx.lineTo(toX(Q1), toY(0)); ctx.stroke();
+        }
+        ctx.restore();
+
+        drawVertex(ctx, toX(0), toY(Ppol), "i", C.text, -14, 4);
+        drawVertex(ctx, toX(0), toY(MPCpol), "j", C.text, -14, 4);
+        drawVertex(ctx, toX(Qpol), toY(Ppol), "d", C.emerald, -10, -10);
+        drawVertex(ctx, toX(Qpol), toY(MPCpol), "c", C.cyan, -10, 14);
+        if (state.mode === "5.5") {
+          drawVertex(ctx, toX(Q1), toY(Ppol), "f", C.violet, 10, -8);
+          drawVertex(ctx, toX(Q1), toY(MPCpol), "h", C.violet, 10, 12);
+          drawVertex(ctx, toX(Q1), toY(MB(Q1)), "g", C.rose, 12, 4);
+        }
+
+        drawPill(ctx, toX(Qpol), toY(0) + 15, Math.abs(Qpol - Qs) < 1 ? "Q* (Optimal)" : `Q = ${Qpol.toFixed(1)}`, C.emerald, C.pillBg, C.emerald);
+        if (state.mode === "5.5") drawPill(ctx, toX(Q1), toY(0) + 15, "Q₁", C.rose, C.pillBg, C.rose);
+
+        // Readouts
+        const totalRect = state.mode === "5.4" ? Qpol * state.rate : (Q1 - Qpol) * state.rate;
+        document.getElementById("l2RateVal").textContent = `$${state.rate.toFixed(2)} / unit`;
+        document.getElementById("l2MdVal").textContent = state.mdSlope.toFixed(2);
+        document.getElementById("l2OptRate").textContent = `$${optRate.toFixed(2)}`;
+        document.getElementById("l2CurRate").textContent = `$${state.rate.toFixed(2)}`;
+        document.getElementById("l2QPol").textContent = Qpol.toFixed(1);
+        document.getElementById("l2RectLbl").textContent = state.mode === "5.4" ? "Total Tax Revenue (ijcd)" : "Total Subsidy Cost (dfhc)";
+        document.getElementById("l2RectVal").textContent = "$" + totalRect.toFixed(1);
+
+        const st = document.getElementById("l2Status");
+        if (Math.abs(state.rate - optRate) <= 1.2) {
+          st.className = "status-banner st-emerald";
+          st.innerHTML = `<span>★ Optimal: Q = Q* (${Qs.toFixed(1)})</span><span>Zero DWL</span>`;
+        } else if (state.rate < optRate) {
+          st.className = "status-banner st-amber";
+          st.innerHTML = `<span>${state.mode === "5.4" ? "Under-taxed" : "Under-subsidized"}: Overproduction</span><span>Raise rate to $${optRate.toFixed(1)}</span>`;
+        } else {
+          st.className = "status-banner st-rose";
+          st.innerHTML = `<span>${state.mode === "5.4" ? "Over-taxed" : "Over-subsidized"}: Underproduction</span><span>Lower rate to $${optRate.toFixed(1)}</span>`;
+        }
+      }
+
+      function setMode(m) {
+        state.mode = m;
+        document.getElementById("l2Mode54").classList.toggle("active", m === "5.4");
+        document.getElementById("l2Mode55").classList.toggle("active", m === "5.5");
+        document.getElementById("l2RateLbl").textContent = m === "5.4" ? "Pigouvian Tax Rate (t)" : "Pigouvian Subsidy Rate (s)";
+        document.getElementById("l2Title").textContent = m === "5.4"
+          ? "Figure 5.4: Analysis of a Pigouvian Tax (Revenue ijcd)"
+          : "Figure 5.5: Analysis of a Pigouvian Subsidy (Subsidy dfhc)";
+        render();
+      }
+
+      document.getElementById("l2Mode54").addEventListener("click", () => { setMode("5.4"); setActiveFig("5.4"); });
+      document.getElementById("l2Mode55").addEventListener("click", () => { setMode("5.5"); setActiveFig("5.5"); });
+      document.getElementById("l2RateSlider").addEventListener("input", e => { state.rate = Number(e.target.value); render(); });
+      document.getElementById("l2MdSlider").addEventListener("input", e => { state.mdSlope = Number(e.target.value); render(); });
+      document.getElementById("l2SnapBtn").addEventListener("click", () => {
+        const Qs = (120 - 20) / (1.8 + state.mdSlope);
+        state.rate = Number((state.mdSlope * Qs).toFixed(1));
+        document.getElementById("l2RateSlider").value = state.rate;
+        render();
+      });
+
+      return { render, setMode };
+    })();
+
+    /* =========================================================================
+       5. LAB 3A: SINGLE POLLUTER EMISSIONS FEE (FIGS. 5.6 & 5.7)
+       ========================================================================= */
+    const LAB3A = (() => {
+      const cv = document.getElementById("cvLab3A");
+      const state = { mode: "5.6", fee: 45, drag: false };
+      const MSB = e => 90 - 0.9 * e;
+      const MC = e => 10 + 0.7 * e;
+      const eStar = 50, fStar = 45;
+
+      function render() {
+        const C = getC();
+        const { ctx, w, h } = prepCanvas(cv);
+        const pad = { l: 56, r: 30, t: 28, b: 48 };
+        const plot = drawAxes(ctx, pad, w, h, C, "Pollution reduction (e) →", "$");
+        const maxE = 100, maxP = 100;
+        const toX = e => plot.x0 + (e / maxE) * plot.w;
+        const toY = p => plot.y0 + plot.h - (p / maxP) * plot.h;
+
+        ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+        for (let p = 20; p <= 80; p += 20) {
+          ctx.beginPath(); ctx.moveTo(plot.x0, toY(p)); ctx.lineTo(plot.x0 + plot.w, toY(p)); ctx.stroke();
+          ctx.fillStyle = C.muted; ctx.font = "600 10px " + getComputedStyle(document.body).getPropertyValue("--font-mono");
+          ctx.textAlign = "right"; ctx.fillText("$" + p, plot.x0 - 8, toY(p) + 3.5);
+        }
+
+        const eChosen = clamp((state.fee - 10) / 0.7, 0, 100);
+        const dwl = 0.5 * Math.abs(MSB(eChosen) - state.fee) * Math.abs(eStar - eChosen);
+
+        // DWL triangle if f != f*
+        if (Math.abs(eChosen - eStar) > 0.8) {
+          ctx.fillStyle = C.roseFill;
+          ctx.beginPath();
+          ctx.moveTo(toX(eStar), toY(fStar));
+          ctx.lineTo(toX(eChosen), toY(MSB(eChosen)));
+          ctx.lineTo(toX(eChosen), toY(state.fee));
+          ctx.closePath(); ctx.fill();
+        }
+
+        // MSB & MC curves
+        ctx.strokeStyle = C.violet; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(toX(0), toY(MSB(0))); ctx.lineTo(toX(100), toY(MSB(100))); ctx.stroke();
+        ctx.strokeStyle = C.cyan; ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.moveTo(toX(0), toY(MC(0))); ctx.lineTo(toX(100), toY(MC(100))); ctx.stroke();
+
+        ctx.font = "700 11.5px " + getComputedStyle(document.body).getPropertyValue("--font-mono");
+        ctx.fillStyle = C.violet; ctx.textAlign = "left"; ctx.fillText("MSB", toX(86), toY(16));
+        ctx.fillStyle = C.cyan; ctx.fillText("MC", toX(86), toY(MC(86)) - 8);
+
+        // Horizontal Emissions Fee line f
+        ctx.save(); ctx.strokeStyle = C.amber; ctx.lineWidth = 2.2; ctx.setLineDash([6, 4]);
+        ctx.beginPath(); ctx.moveTo(plot.x0, toY(state.fee)); ctx.lineTo(plot.x0 + plot.w, toY(state.fee)); ctx.stroke();
+        ctx.restore();
+        drawPill(ctx, plot.x0 + plot.w - 38, toY(state.fee) - 14, `f = $${state.fee}`, C.amber, C.pillBg, C.amber);
+
+        // Vertical guides
+        ctx.save(); ctx.setLineDash([4, 4]); ctx.lineWidth = 1.4;
+        ctx.strokeStyle = C.emerald;
+        ctx.beginPath(); ctx.moveTo(toX(eStar), toY(fStar)); ctx.lineTo(toX(eStar), toY(0)); ctx.stroke();
+        ctx.strokeStyle = C.cyan;
+        ctx.beginPath(); ctx.moveTo(toX(eChosen), toY(state.fee)); ctx.lineTo(toX(eChosen), toY(0)); ctx.stroke();
+        ctx.restore();
+
+        ctx.fillStyle = C.emerald; ctx.beginPath(); ctx.arc(toX(eStar), toY(fStar), 5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = C.amber; ctx.strokeStyle = C.bg; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(toX(eChosen), toY(state.fee), 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        drawPill(ctx, toX(eStar), toY(0) + 15, "e* (50)", C.emerald, C.pillBg, C.emerald);
+        if (Math.abs(eChosen - eStar) > 4) drawPill(ctx, toX(eChosen), toY(0) + 15, `e=${eChosen.toFixed(0)}`, C.cyan, C.pillBg, C.cyan);
+
+        // Readouts
+        document.getElementById("l3aFVal").textContent = `$${state.fee}.00 / unit`;
+        document.getElementById("l3aEVal").textContent = `${eChosen.toFixed(1)} units`;
+        document.getElementById("l3aMsb").textContent = `$${MSB(eChosen).toFixed(2)}`;
+        document.getElementById("l3aDwl").textContent = `$${dwl.toFixed(1)}`;
+
+        const st = document.getElementById("l3aStatus");
+        if (Math.abs(state.fee - fStar) <= 1) {
+          st.className = "status-banner st-emerald";
+          st.innerHTML = `<span>★ Efficient Fee (f = f* = $45)</span><span>Bart cuts e* = 50</span>`;
+        } else if (state.fee < fStar) {
+          st.className = "status-banner st-amber";
+          st.innerHTML = `<span>Fee Too Low (f &lt; f*)</span><span>Under-abatement DWL</span>`;
+        } else {
+          st.className = "status-banner st-rose";
+          st.innerHTML = `<span>Fee Too High (f &gt; f*)</span><span>Over-abatement DWL</span>`;
+        }
+      }
+
+      function dragF(e) {
+        const p = ptrPos(cv, e), r = cv.getBoundingClientRect();
+        const pad = { t: 28, b: 48 };
+        state.fee = Math.round(clamp(((r.height - pad.b - p.y) / (r.height - pad.t - pad.b)) * 100, 15, 80));
+        document.getElementById("l3aFSlider").value = state.fee;
+        render();
+      }
+      cv.addEventListener("pointerdown", e => { state.drag = true; cv.setPointerCapture(e.pointerId); dragF(e); });
+      cv.addEventListener("pointermove", e => { if (state.drag) dragF(e); });
+      cv.addEventListener("pointerup", () => { state.drag = false; });
+
+      function setMode(m) {
+        state.mode = m;
+        document.getElementById("l3aMode56").classList.toggle("active", m === "5.6");
+        document.getElementById("l3aMode57").classList.toggle("active", m === "5.7");
+        document.getElementById("l3aTitle").textContent = m === "5.6"
+          ? "Figure 5.6: Market for Pollution Reduction (MSB = MC at e*)"
+          : "Figure 5.7: Achieving Efficient Reduction with Emissions Fee f*";
+        render();
+      }
+
+      document.getElementById("l3aMode56").addEventListener("click", () => { setMode("5.6"); setActiveFig("5.6"); });
+      document.getElementById("l3aMode57").addEventListener("click", () => { setMode("5.7"); setActiveFig("5.7"); });
+      document.getElementById("l3aFSlider").addEventListener("input", e => { state.fee = Number(e.target.value); render(); });
+      document.getElementById("l3aSnap").addEventListener("click", () => { state.fee = fStar; document.getElementById("l3aFSlider").value = fStar; render(); });
+
+      return { render, setMode };
+    })();
+
+    /* =========================================================================
+       6. LAB 3B: BART VS. HOMER — UNIFORM VS. COST-EFFECTIVE FEE (FIGS. 5.8–5.9)
+       ========================================================================= */
+    const LAB3B = (() => {
+      const cv = document.getElementById("cvLab3B");
+      const state = { mode: "5.9", splitB: 50, fee: 50 };
+
+      function render() {
+        const C = getC();
+        const { ctx, w, h } = prepCanvas(cv);
+        ctx.fillStyle = C.bg; ctx.fillRect(0, 0, w, h);
+
+        const top = 34, bot = 46, left = 52, right = 24, gap = 48;
+        const pw = (w - left - right - gap) / 2;
+        const ph = h - top - bot;
+        const maxE = 95, maxP = 190;
+        const toY = p => top + ph - (p / maxP) * ph;
+
+        const isFee = state.mode === "5.9";
+        const eB = isFee ? clamp(state.fee / (2 / 3), 0, 90) : state.splitB;
+        const eH = isFee ? clamp(state.fee / 2, 0, 90) : (100 - state.splitB);
+        const mcB = (2 / 3) * eB, mcH = 2 * eH;
+        const tcB = 0.5 * eB * mcB, tcH = 0.5 * eH * mcH;
+        const taxB = isFee ? (90 - eB) * state.fee : 0;
+        const taxH = isFee ? (90 - eH) * state.fee : 0;
+
+        const panels = [
+          { title: "A. Bart (Low Cost: MC_B = 2/3·e)", x0: left, slope: 2 / 3, e: eB, mc: mcB, tax: taxB, col: C.cyan, fill: C.cyanFill },
+          { title: "B. Homer (High Cost: MC_H = 2·e)", x0: left + pw + gap, slope: 2, e: eH, mc: mcH, tax: taxH, col: C.rose, fill: C.roseFill }
+        ];
+
+        panels.forEach(pn => {
+          const toX = e => pn.x0 + (e / maxE) * pw;
+
+          // Grid
+          ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+          for (let p = 50; p <= 150; p += 50) {
+            ctx.beginPath(); ctx.moveTo(pn.x0, toY(p)); ctx.lineTo(pn.x0 + pw, toY(p)); ctx.stroke();
+            ctx.fillStyle = C.muted; ctx.font = "600 10px " + getComputedStyle(document.body).getPropertyValue("--font-mono");
+            ctx.textAlign = "right"; ctx.fillText("$" + p, pn.x0 - 7, toY(p) + 3.5);
+          }
+
+          // Axes
+          ctx.strokeStyle = C.axis; ctx.lineWidth = 1.6;
+          ctx.beginPath(); ctx.moveTo(pn.x0, top); ctx.lineTo(pn.x0, top + ph); ctx.lineTo(pn.x0 + pw, top + ph); ctx.stroke();
+
+          ctx.font = "700 11.5px " + getComputedStyle(document.body).getPropertyValue("--font-sans");
+          ctx.fillStyle = pn.col; ctx.textAlign = "center";
+          ctx.fillText(pn.title, pn.x0 + pw / 2, 18);
+
+          // Shaded Tax Payment Rectangle (remaining emissions 90 - e times fee)
+          if (isFee && pn.e < 90) {
+            ctx.fillStyle = pn.fill;
+            ctx.fillRect(toX(pn.e), toY(state.fee), toX(90) - toX(pn.e), toY(0) - toY(state.fee));
+            drawPill(ctx, toX((pn.e + 90) / 2), toY(state.fee * 0.5), `Tax $${pn.tax.toFixed(0)}`, pn.col, C.pillBg, pn.col);
+          }
+
+          // Abatement Cost Triangle (0..e under MC)
+          ctx.fillStyle = C.emeraldFill;
+          ctx.beginPath();
+          ctx.moveTo(toX(0), toY(0));
+          ctx.lineTo(toX(pn.e), toY(pn.mc));
+          ctx.lineTo(toX(pn.e), toY(0));
+          ctx.closePath(); ctx.fill();
+
+          // MC Line
+          ctx.strokeStyle = pn.col; ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.moveTo(toX(0), toY(0)); ctx.lineTo(toX(90), toY(90 * pn.slope)); ctx.stroke();
+
+          // Max emission guide at 90
+          ctx.save(); ctx.strokeStyle = C.muted; ctx.setLineDash([3, 3]); ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(toX(90), top); ctx.lineTo(toX(90), top + ph); ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = C.muted; ctx.font = "600 10px " + getComputedStyle(document.body).getPropertyValue("--font-mono");
+          ctx.textAlign = "center"; ctx.fillText("90", toX(90), top + ph + 15);
+
+          // Active reduction marker
+          ctx.save(); ctx.strokeStyle = pn.col; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(toX(pn.e), toY(pn.mc)); ctx.lineTo(toX(pn.e), toY(0)); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(pn.x0, toY(pn.mc)); ctx.lineTo(toX(pn.e), toY(pn.mc)); ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = pn.col; ctx.strokeStyle = C.bg; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(toX(pn.e), toY(pn.mc), 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          drawPill(ctx, toX(pn.e), top + ph + 15, pn.e.toFixed(0), pn.col, C.pillBg, pn.col);
+        });
+
+        // Shared horizontal fee line f' across BOTH graphs in Fig 5.9 mode
+        if (isFee) {
+          ctx.save(); ctx.strokeStyle = C.amber; ctx.lineWidth = 2.2; ctx.setLineDash([6, 4]);
+          ctx.beginPath(); ctx.moveTo(left, toY(state.fee)); ctx.lineTo(w - right, toY(state.fee)); ctx.stroke();
+          ctx.restore();
+          drawPill(ctx, left + pw + gap / 2, toY(state.fee) - 14, `f' = $${state.fee}`, C.amber, C.pillBg, C.amber);
+        }
+
+        // Update DOM Readouts
+        const totCost = tcB + tcH;
+        document.getElementById("l3bSplitVal").textContent = `${eB.toFixed(0)} Bart / ${eH.toFixed(0)} Homer`;
+        document.getElementById("l3bFeeVal").textContent = `$${state.fee} / unit`;
+        document.getElementById("l3bBart").textContent = `${eB.toFixed(0)} u | $${mcB.toFixed(2)}`;
+        document.getElementById("l3bHomer").textContent = `${eH.toFixed(0)} u | $${mcH.toFixed(2)}`;
+        document.getElementById("l3bTotRed").textContent = `${(eB + eH).toFixed(0)} units`;
+        document.getElementById("l3bTotCost").textContent = `$${totCost.toFixed(2)}`;
+        document.getElementById("l3bTaxB").textContent = isFee ? `$${taxB.toFixed(0)}` : "N/A (Mandate)";
+        document.getElementById("l3bTaxH").textContent = isFee ? `$${taxH.toFixed(0)}` : "N/A (Mandate)";
+
+        const st = document.getElementById("l3bStatus");
+        if (Math.abs(mcB - mcH) < 1.5) {
+          st.className = "status-banner st-emerald";
+          st.innerHTML = `<span>★ Cost-Effective! MC_B = MC_H</span><span>Min Cost ($${totCost.toFixed(0)})</span>`;
+        } else {
+          const excess = totCost - 2500;
+          st.className = "status-banner st-rose";
+          st.innerHTML = `<span>Inefficient: MC_B ≠ MC_H</span><span>Wastes +$${Math.max(0, excess).toFixed(2)}</span>`;
+        }
+      }
+
+      function setMode(m) {
+        state.mode = m;
+        document.getElementById("l3bMode58").classList.toggle("active", m === "5.8");
+        document.getElementById("l3bMode59").classList.toggle("active", m === "5.9");
+        document.getElementById("l3bSplitBox").style.display = m === "5.8" ? "block" : "none";
+        document.getElementById("l3bFeeBox").style.display = m === "5.9" ? "block" : "none";
+        document.getElementById("l3bCtrlTitle").textContent = m === "5.8" ? "Manual Split Control (Target = 100 units)" : "Shared Emissions Fee Control (Fig. 5.9)";
+        document.getElementById("l3bTitle").textContent = m === "5.8"
+          ? "Figure 5.8: Uniform Mandate (50/50) vs. Cost-Effective Split (75/25)"
+          : "Figure 5.9: Cost-Effective Emissions Fee (f' = $50) & Tax Payments";
+        render();
+      }
+
+      document.getElementById("l3bMode58").addEventListener("click", () => { state.splitB = 50; document.getElementById("l3bSplitSlider").value = 50; setMode("5.8"); setActiveFig("5.8"); });
+      document.getElementById("l3bMode59").addEventListener("click", () => { state.fee = 50; document.getElementById("l3bFeeSlider").value = 50; setMode("5.9"); setActiveFig("5.9"); });
+      document.getElementById("l3bSplitSlider").addEventListener("input", e => { state.splitB = Number(e.target.value); render(); });
+      document.getElementById("l3bFeeSlider").addEventListener("input", e => { state.fee = Number(e.target.value); render(); });
+
+      return { render, setMode };
+    })();
+
+    /* =========================================================================
+       7. SUB-TAB SWITCHING, QUICK-JUMP PILLS & RESIZE HANDLER
+       ========================================================================= */
+    function switchLab3Sub(sub) {
+      const isA = sub === "A";
+      document.getElementById("l3SubA").classList.toggle("active", isA);
+      document.getElementById("l3SubB").classList.toggle("active", !isA);
+      document.getElementById("l3ViewA").style.display = isA ? "grid" : "none";
+      document.getElementById("l3ViewB").style.display = isA ? "none" : "grid";
+      if (isA) LAB3A.render(); else LAB3B.render();
+    }
+    document.getElementById("l3SubA").addEventListener("click", () => switchLab3Sub("A"));
+    document.getElementById("l3SubB").addEventListener("click", () => switchLab3Sub("B"));
+
+    function setActiveFig(f) {
+      document.querySelectorAll(".fig-pill").forEach(p => p.classList.toggle("active", p.dataset.fig === f));
+    }
+
+    document.querySelectorAll(".fig-pill").forEach(pill => {
+      pill.addEventListener("click", () => {
+        const f = pill.dataset.fig;
+        setActiveFig(f);
+        if (f === "5.1" || f === "5.2") {
+          LAB1.setMode(f);
+          document.getElementById("sec-lab1").scrollIntoView({ behavior: "smooth" });
+        } else if (f === "5.4" || f === "5.5") {
+          LAB2.setMode(f);
+          document.getElementById("sec-lab2").scrollIntoView({ behavior: "smooth" });
+        } else if (f === "5.6" || f === "5.7") {
+          switchLab3Sub("A");
+          LAB3A.setMode(f);
+          document.getElementById("sec-lab3").scrollIntoView({ behavior: "smooth" });
+        } else if (f === "5.8" || f === "5.9") {
+          switchLab3Sub("B");
+          LAB3B.setMode(f);
+          document.getElementById("sec-lab3").scrollIntoView({ behavior: "smooth" });
+        }
+      });
+    });
+
+    function renderAll() {
+      LAB1.render();
+      LAB2.render();
+      LAB3A.render();
+      LAB3B.render();
+    }
+
+    window.addEventListener("resize", renderAll);
+
+    // Boot with persisted theme
+    try { applyTheme(localStorage.getItem("pf_theme") || "dark"); } catch (e) { applyTheme("dark"); }
+  </script>
+</body>
+</html>

@@ -1,0 +1,1358 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chapter 7: Education — Figuring out PF</title>
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS: MATTE DARK (DEFAULT) & WARM-PAPER LIGHT MODE
+       Shared localStorage key: `pf_theme`
+       ========================================================================= */
+    :root {
+      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --radius-lg: 12px;
+      --radius-md: 9px;
+      --radius-sm: 6px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f131a;
+      --surface: #161b24;
+      --surface-2: #1d2430;
+      --hover: #242d3d;
+      --border: #2a3342;
+      --border-strong: #3c485d;
+
+      --text: #e6edf5;
+      --muted: #94a3b8;
+      --credit: rgba(148, 163, 184, 0.52);
+
+      --accent: #38bdf8;
+      --accent-bg: rgba(56, 189, 248, 0.13);
+      --accent-border: rgba(56, 189, 248, 0.38);
+
+      --accent-2: #34d399;
+      --accent-2-bg: rgba(52, 211, 153, 0.13);
+      --accent-2-border: rgba(52, 211, 153, 0.38);
+
+      --warn: #fbbf24;
+      --warn-bg: rgba(251, 191, 36, 0.14);
+      --warn-border: rgba(251, 191, 36, 0.38);
+
+      --danger: #f87171;
+      --danger-bg: rgba(248, 113, 113, 0.13);
+      --danger-border: rgba(248, 113, 113, 0.38);
+
+      --violet: #a78bfa;
+      --violet-bg: rgba(167, 139, 250, 0.13);
+      --violet-border: rgba(167, 139, 250, 0.38);
+
+      --canvas-bg: #0b0f15;
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    [data-theme="light"] {
+      --bg: #f6f4ef;
+      --surface: #ffffff;
+      --surface-2: #efece4;
+      --hover: #e6e1d6;
+      --border: #dcd7cc;
+      --border-strong: #c4bdb0;
+
+      --text: #1e293b;
+      --muted: #5a6577;
+      --credit: rgba(90, 101, 119, 0.55);
+
+      --accent: #0284c7;
+      --accent-bg: rgba(2, 132, 199, 0.09);
+      --accent-border: rgba(2, 132, 199, 0.32);
+
+      --accent-2: #059669;
+      --accent-2-bg: rgba(5, 150, 105, 0.09);
+      --accent-2-border: rgba(5, 150, 105, 0.32);
+
+      --warn: #d97706;
+      --warn-bg: rgba(217, 119, 6, 0.09);
+      --warn-border: rgba(217, 119, 6, 0.32);
+
+      --danger: #dc2626;
+      --danger-bg: rgba(220, 38, 38, 0.09);
+      --danger-border: rgba(220, 38, 38, 0.32);
+
+      --violet: #7c3aed;
+      --violet-bg: rgba(124, 58, 237, 0.09);
+      --violet-border: rgba(124, 58, 237, 0.32);
+
+      --canvas-bg: #fbfaf7;
+      --shadow: 0 6px 20px rgba(30, 41, 59, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 220ms var(--ease), color 220ms var(--ease);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* =========================================================================
+       STICKY TOP NAVBAR
+       ========================================================================= */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .navbar-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .nav-left, .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link, .theme-btn {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      text-decoration: none;
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 150ms var(--ease);
+    }
+
+    .nav-link:hover, .theme-btn:hover {
+      background: var(--hover);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 0.94rem;
+      letter-spacing: -0.02em;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    .ch-pill {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--accent-bg);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+    }
+
+    .jump-pill {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 150ms var(--ease);
+    }
+
+    .jump-pill:hover {
+      border-color: var(--accent);
+      color: var(--text);
+      background: var(--hover);
+    }
+
+    .jump-pill.active {
+      background: var(--accent-bg);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+
+    /* =========================================================================
+       MAIN SHELL & LAB SECTIONS
+       ========================================================================= */
+    .shell {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 20px 20px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .lab-section { scroll-margin-top: 72px; }
+
+    .section-head { margin-bottom: 12px; }
+
+    .section-head h1, .section-head h2 {
+      font-size: clamp(1.22rem, 2.2vw, 1.52rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+
+    .section-head p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 3px;
+      max-width: 84ch;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title { font-size: 0.96rem; font-weight: 700; }
+    .card-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10.6;
+      background: var(--canvas-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .canvas-box.overview-box {
+      aspect-ratio: 16 / 6.4;
+      min-height: 270px;
+    }
+
+    canvas.econ-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .hint-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .hint-accent { color: var(--warn); font-weight: 600; }
+
+    /* =========================================================================
+       CONTROLS, SLIDERS, READOUTS & THEORY PANELS
+       ========================================================================= */
+    .side-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sec-label {
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+
+    .btn {
+      font-family: var(--font-sans);
+      font-size: 0.77rem;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 150ms var(--ease);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn:hover { background: var(--hover); border-color: var(--accent); }
+    .btn.active { background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent); }
+    .btn.active-green { background: var(--accent-2-bg); border-color: var(--accent-2-border); color: var(--accent-2); }
+    .btn.active-warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn); }
+    .btn.active-danger { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger); }
+
+    .btn-anim {
+      width: 100%;
+      justify-content: center;
+      background: var(--accent);
+      color: #061c28;
+      border-color: var(--accent);
+      font-weight: 700;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+    }
+    .btn-anim:hover { filter: brightness(1.08); background: var(--accent); color: #061c28; }
+
+    .slider-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      margin-bottom: 9px;
+    }
+
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.77rem;
+      margin-bottom: 5px;
+    }
+
+    .slider-val {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .check-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      padding: 8px 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-bottom: 10px;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .check-group label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .check-group input { accent-color: var(--accent); cursor: pointer; }
+
+    .status-banner {
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.79rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .st-green { background: var(--accent-2-bg); border-color: var(--accent-2-border); color: var(--accent-2); }
+    .st-warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn); }
+    .st-danger { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger); }
+    .st-accent { background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent); }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .metric {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+    }
+
+    .metric-k { font-size: 0.69rem; color: var(--muted); }
+    .metric-v { font-family: var(--font-mono); font-size: 0.9rem; font-weight: 700; margin-top: 2px; }
+
+    .c-accent { color: var(--accent); }
+    .c-green { color: var(--accent-2); }
+    .c-warn { color: var(--warn); }
+    .c-danger { color: var(--danger); }
+    .c-violet { color: var(--violet); }
+
+    .theory-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent-2);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-size: 0.79rem;
+      color: var(--muted);
+    }
+
+    .theory-box h4 {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent-2);
+      margin-bottom: 6px;
+    }
+
+    .theory-box ul {
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .theory-box strong { color: var(--text); }
+
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.76rem;
+      margin-top: 4px;
+      margin-bottom: 10px;
+    }
+    .compare-table th, .compare-table td {
+      border: 1px solid var(--border);
+      padding: 7px 8px;
+      text-align: left;
+    }
+    .compare-table th { background: var(--canvas-bg); color: var(--text); font-weight: 700; }
+    .compare-table td { color: var(--muted); font-family: var(--font-mono); font-size: 0.75rem; }
+    .compare-table td.lbl-col { font-family: var(--font-sans); font-weight: 600; color: var(--text); }
+
+    .formula-box {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--accent-2);
+      background: var(--canvas-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    /* =========================================================================
+       BOTTOM PAGINATION & DISCREET FOOTER
+       ========================================================================= */
+    .chapter-pager {
+      margin-top: 8px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .pager-link {
+      padding: 9px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.81rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 150ms var(--ease);
+    }
+
+    .pager-link:hover {
+      background: var(--surface-2);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .page-footer {
+      display: flex;
+      justify-content: center;
+      padding-top: 4px;
+    }
+
+    .credit-mark {
+      font-size: 0.72rem;
+      letter-spacing: 0.03em;
+      color: var(--credit);
+      user-select: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- =========================================================================
+       STICKY TOP NAVBAR
+       ========================================================================= -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <div class="nav-left">
+        <a href="index.html" class="nav-link">← Home</a>
+        <span class="brand-title"><span class="brand-dot"></span>Figuring out PF</span>
+        <span class="ch-pill">Ch. 7 · Education</span>
+      </div>
+
+      <div class="nav-right">
+        <button class="jump-pill active" data-jump="A">Fig 7.1A</button>
+        <button class="jump-pill" data-jump="B">Fig 7.1B</button>
+        <button class="jump-pill" data-jump="C">Fig 7.1C</button>
+        <button class="jump-pill" data-jump="3panel">3-Panel View</button>
+        <button class="jump-pill" data-jump="voucher">Vouchers &amp; Supplement</button>
+        <button class="theme-btn" id="themeToggle" aria-label="Toggle Dark and Warm Paper Light Theme">
+          <span id="themeIcon">☀</span>
+          <span id="themeLabel">Paper</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- =======================================================================
+         LAB 1: FIGURE 7.1 — DOES PUBLIC EDUCATION CROWD OUT PRIVATE EDUCATION?
+         ======================================================================= -->
+    <section class="lab-section" id="sec-lab1">
+      <div class="section-head">
+        <h1>Lab 1: Figure 7.1 — Does Public Education Crowd Out Private Education? (Gepetto &amp; Pinocchio)</h1>
+        <p>When the government offers free "take-it-or-leave-it" public schooling at point <strong>x = (e_p, A)</strong>, families can either keep all their income for other goods and accept <strong>e_p</strong>, or forfeit the free school entirely and buy private education along <strong>AB</strong>.</p>
+      </div>
+
+      <div class="workspace">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title" id="l1Title">Figure 7.1A: Public Education Crowds Out Private Education (e_p &lt; e₀)</div>
+              <div class="card-sub" id="l1Sub">Drag point x horizontally along c = A, or drag private optimum (e₀, c₀) along budget line AB.</div>
+            </div>
+            <div class="btn-row" style="margin:0;">
+              <button class="btn active" id="l1ViewSandbox">Interactive Sandbox</button>
+              <button class="btn" id="l1View3Panel">Textbook 3-Panel Overview</button>
+            </div>
+          </div>
+
+          <!-- Single Interactive Canvas -->
+          <div class="canvas-box" id="l1SandboxWrap">
+            <canvas id="cvLab1" class="econ-canvas"></canvas>
+          </div>
+
+          <!-- 3-Panel Textbook Overview Canvas -->
+          <div class="canvas-box overview-box" id="l1OverviewWrap" style="display:none;">
+            <canvas id="cvLab1All" class="econ-canvas"></canvas>
+          </div>
+
+          <div class="hint-bar">
+            <span class="hint-accent" id="l1Hint">✋ Drag point <strong>x</strong> (public offer) or <strong>(e₀, c₀)</strong> (private choice) directly on the graph!</span>
+            <button class="btn" id="l1Reset">Reset to Fig 7.1A</button>
+          </div>
+        </div>
+
+        <div class="side-stack">
+          <div class="card">
+            <div class="sec-label">Textbook Figure 7.1 Presets</div>
+            <div class="btn-row">
+              <button class="btn active" data-l1preset="A">Fig 7.1A · Crowding Out</button>
+              <button class="btn" data-l1preset="B">Fig 7.1B · More Education</button>
+              <button class="btn" data-l1preset="C">Fig 7.1C · Stays Private</button>
+            </div>
+
+            <button class="btn btn-anim" id="l1AnimBtn">▶ Animate Gepetto's Decision</button>
+
+            <div class="slider-box">
+              <div class="slider-top"><span>Public School Offer (e_p)</span><span class="slider-val c-green" id="l1EpVal">32 units</span></div>
+              <input type="range" id="l1EpSlider" min="10" max="85" step="1" value="32" />
+            </div>
+
+            <div class="slider-box">
+              <div class="slider-top"><span>Preference for Education (α)</span><span class="slider-val c-accent" id="l1AlphaVal">0.45 (e₀ = 45)</span></div>
+              <input type="range" id="l1AlphaSlider" min="0.15" max="0.80" step="0.01" value="0.45" />
+            </div>
+
+            <div id="l1Verdict" class="status-banner st-danger"></div>
+
+            <div class="metrics">
+              <div class="metric"><div class="metric-k">Private Choice (e₀)</div><div class="metric-v c-accent" id="l1E0">45.0</div></div>
+              <div class="metric"><div class="metric-k">Public Offer (e_p)</div><div class="metric-v c-green" id="l1Ep">32.0</div></div>
+              <div class="metric"><div class="metric-k">Chosen Education (e*)</div><div class="metric-v c-warn" id="l1EStar">32.0</div></div>
+              <div class="metric"><div class="metric-k">Net Change (Δe = e* − e₀)</div><div class="metric-v c-danger" id="l1Delta">-13.0</div></div>
+              <div class="metric"><div class="metric-k">Private Utility (U_i)</div><div class="metric-v c-accent" id="l1Ui">50.2</div></div>
+              <div class="metric"><div class="metric-k">Public Utility (U_x)</div><div class="metric-v c-green" id="l1Ux">59.9</div></div>
+            </div>
+          </div>
+
+          <div class="theory-box">
+            <h4>Exam Context (Rosen &amp; Gayer Ch. 7)</h4>
+            <ul>
+              <li><strong>Education Is a Private Good:</strong> It is both <em>rival</em> (classroom seats/teacher time) and <em>excludable</em> (tuition/admissions).</li>
+              <li><strong>Why Government Intervenes:</strong> (1) <em>Positive Externalities</em> (socialization, informed democratic citizens); (2) <em>Equity / Commodity Egalitarianism</em> (equal opportunity regardless of family wealth).</li>
+              <li><strong>Why Crowding Out Happens:</strong> Because public school is "take-it-or-leave-it," switching to private school means paying full tuition out-of-pocket—a huge opportunity cost that induces families like Gepetto's (Panel A) to accept <em>less</em> education (<em>e_p &lt; e₀</em>) in exchange for higher consumption of all other goods!</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         LAB 2: SCHOOL VOUCHERS & PRIVATE SUPPLEMENT VS. TAKE-IT-OR-LEAVE-IT
+         ======================================================================= -->
+    <section class="lab-section" id="sec-lab2">
+      <div class="section-head">
+        <h2>Lab 2: Policy Extension — School Vouchers &amp; Private Supplement vs. Take-It-or-Leave-It</h2>
+        <p>Unlike a take-it-or-leave-it public school, a <strong>school voucher</strong> of value <strong>V = e_p</strong> lets families top up with their own money—creating a kinked budget constraint <strong>A → x → B'</strong> that eliminates crowding out.</p>
+      </div>
+
+      <div class="workspace">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Private Budget (AB) vs. Public Point (x) vs. Voucher Budget (A → x → B')</div>
+              <div class="card-sub">Adjust voucher value e_p and education preference α to compare all three regimes simultaneously.</div>
+            </div>
+          </div>
+
+          <div class="canvas-box"><canvas id="cvLab2" class="econ-canvas"></canvas></div>
+
+          <div class="hint-bar">
+            <span class="hint-accent">💡 Notice: Under a voucher, chosen education is ALWAYS ≥ private choice (e_voucher ≥ e₀) — zero crowding out!</span>
+            <button class="btn" id="l2Reset">Reset (α=0.45, V=32)</button>
+          </div>
+        </div>
+
+        <div class="side-stack">
+          <div class="card">
+            <div class="sec-label">Voucher Policy Controls</div>
+
+            <div class="slider-box">
+              <div class="slider-top"><span>Voucher / Public School Value (V = e_p)</span><span class="slider-val c-green" id="l2EpVal">32 units</span></div>
+              <input type="range" id="l2EpSlider" min="10" max="75" step="1" value="32" />
+            </div>
+
+            <div class="slider-box">
+              <div class="slider-top"><span>Preference for Education (α)</span><span class="slider-val c-accent" id="l2AlphaVal">0.45</span></div>
+              <input type="range" id="l2AlphaSlider" min="0.15" max="0.80" step="0.01" value="0.45" />
+            </div>
+
+            <div class="check-group">
+              <label><input type="checkbox" id="l2ShowX" checked /> Take-it-or-Leave-it Point x</label>
+              <label><input type="checkbox" id="l2ShowVoucher" checked /> Voucher Kinked Line</label>
+              <label><input type="checkbox" id="l2ShowIC" checked /> Indifference Curves</label>
+            </div>
+
+            <div id="l2Status" class="status-banner st-green"></div>
+
+            <table class="compare-table">
+              <thead>
+                <tr><th>Regime</th><th>Education</th><th>Utility</th></tr>
+              </thead>
+              <tbody>
+                <tr><td class="lbl-col">1. Private Only (e₀)</td><td id="l2TabE0">45.0</td><td id="l2TabU0">50.2</td></tr>
+                <tr><td class="lbl-col">2. Take-it-or-Leave-it</td><td id="l2TabEpub">32.0</td><td id="l2TabUpub">59.9</td></tr>
+                <tr><td class="lbl-col" style="color:var(--accent-2);">3. School Voucher</td><td id="l2TabEv" style="color:var(--accent-2); font-weight:700;">59.4</td><td id="l2TabUv" style="color:var(--accent-2); font-weight:700;">66.3</td></tr>
+              </tbody>
+            </table>
+
+            <div class="formula-box">e_voucher = max(e_p, α · (100 + e_p)) ≥ e₀</div>
+          </div>
+
+          <div class="theory-box">
+            <h4>Education Reform Options (Faculty Slides)</h4>
+            <ul>
+              <li><strong>Charter Schools:</strong> Publicly funded, independently run schools with flexibility to innovate, but mixed empirical test gains.</li>
+              <li><strong>School Vouchers:</strong> <em>Pros:</em> Expand parental choice, spur competition, eliminate crowding out. <em>Cons:</em> Cream-skimming top students, potential socioeconomic segregation, and weaker shared-citizenship externalities.</li>
+              <li><strong>School Accountability:</strong> Standardized testing &amp; report cards create performance incentives, but risk "teaching to the test" and narrowing the curriculum.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         BOTTOM CHAPTER PAGINATION & DISCREET FOOTER
+         ======================================================================= -->
+    <nav class="chapter-pager" aria-label="Chapter pagination">
+      <a href="ch5-externalities.html" class="pager-link">← Ch. 5: Externalities</a>
+      <a href="index.html" class="pager-link">Home</a>
+      <a href="fiscal-policy.html" class="pager-link">Fiscal Policy &amp; Debt →</a>
+    </nav>
+
+    <footer class="page-footer">
+      <span class="credit-mark">made by Nazmus Sakib-enes-ns</span>
+    </footer>
+  </main>
+
+  <script>
+    /* =========================================================================
+       1. THEME MANAGEMENT (`pf_theme`) & CANVAS PALETTE
+       ========================================================================= */
+    function getC() {
+      const dark = document.documentElement.getAttribute("data-theme") !== "light";
+      return dark ? {
+        bg: "#0b0f15",
+        grid: "rgba(148, 163, 184, 0.12)",
+        axis: "#64748b",
+        text: "#e6edf5",
+        muted: "#94a3b8",
+        accent: "#38bdf8",
+        green: "#34d399",
+        warn: "#fbbf24",
+        danger: "#f87171",
+        violet: "#a78bfa",
+        pillBg: "rgba(15, 19, 26, 0.94)"
+      } : {
+        bg: "#fbfaf7",
+        grid: "rgba(90, 101, 119, 0.11)",
+        axis: "#475569",
+        text: "#1e293b",
+        muted: "#5a6577",
+        accent: "#0284c7",
+        green: "#059669",
+        warn: "#d97706",
+        danger: "#dc2626",
+        violet: "#7c3aed",
+        pillBg: "rgba(255, 255, 255, 0.95)"
+      };
+    }
+
+    function applyTheme(t) {
+      document.documentElement.setAttribute("data-theme", t);
+      try { localStorage.setItem("pf_theme", t); } catch (e) {}
+      document.getElementById("themeIcon").textContent = t === "dark" ? "☀" : "☾";
+      document.getElementById("themeLabel").textContent = t === "dark" ? "Paper" : "Slate";
+      renderAll();
+    }
+
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark");
+    });
+
+    /* =========================================================================
+       2. HIGH-DPI CANVAS & COBB-DOUGLAS MATH HELPERS
+       ========================================================================= */
+    function prepCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(280, Math.round(rect.width));
+      const h = Math.max(200, Math.round(rect.height));
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function ptrPos(cv, e) {
+      const r = cv.getBoundingClientRect();
+      return { x: e.clientX - r.left, y: e.clientY - r.top };
+    }
+
+    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+    const util = (e, c, a) => (e > 0 && c > 0) ? Math.pow(e, a) * Math.pow(c, 1 - a) : 0;
+    const cFromU = (e, u, a) => (e > 0.2 && u > 0) ? Math.pow(u / Math.pow(e, a), 1 / (1 - a)) : Infinity;
+
+    function drawPill(ctx, x, y, text, color, bg, border) {
+      ctx.save();
+      ctx.font = "700 10.5px " + getComputedStyle(document.body).getPropertyValue("--font-mono");
+      const tw = ctx.measureText(text).width;
+      const pw = tw + 11, ph = 18;
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = border || color;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(x - pw / 2, y - ph / 2, pw, ph, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, x, y + 0.5);
+      ctx.restore();
+    }
+
+    function drawIC(ctx, u, alpha, toX, toY, plot, maxE, maxC, color, lw, dash = []) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(plot.x0 + 1, plot.y0 + 1, plot.w - 2, plot.h - 2);
+      ctx.clip();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lw;
+      ctx.setLineDash(dash);
+      ctx.beginPath();
+      let started = false;
+      for (let e = 2; e <= maxE; e += 0.8) {
+        const c = cFromU(e, u, alpha);
+        if (c >= 0 && c <= maxC * 1.05) {
+          const sx = toX(e), sy = toY(c);
+          if (!started) { ctx.moveTo(sx, sy); started = true; }
+          else ctx.lineTo(sx, sy);
+        } else {
+          started = false;
+        }
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawArrow(ctx, x1, y1, x2, y2, color, lw = 2.4) {
+      ctx.save();
+      ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = lw;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      const ang = Math.atan2(y2 - y1, x2 - x1), sz = 7;
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - sz * Math.cos(ang - 0.45), y2 - sz * Math.sin(ang - 0.45));
+      ctx.lineTo(x2 - sz * Math.cos(ang + 0.45), y2 - sz * Math.sin(ang + 0.45));
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+
+    /* =========================================================================
+       3. LAB 1: FIGURE 7.1 — CROWDING OUT PRIVATE EDUCATION
+       ========================================================================= */
+    const LAB1 = (() => {
+      const cv = document.getElementById("cvLab1");
+      const cvAll = document.getElementById("cvLab1All");
+      const PRESETS = {
+        A: { alpha: 0.45, ep: 32, title: "Figure 7.1A: Public Education Crowds Out Private Education (e_p < e₀)" },
+        B: { alpha: 0.25, ep: 38, title: "Figure 7.1B: Public Education Increases Education Consumed (e_p > e₀)" },
+        C: { alpha: 0.65, ep: 20, title: "Figure 7.1C: Education Unchanged — Stays in Private School (U_x < U_i)" }
+      };
+
+      const state = {
+        view: "sandbox", // "sandbox" | "3panel"
+        alpha: 0.45,
+        ep: 32,
+        dragTarget: null, // "x" | "priv" | null
+        animDot: null,    // { e, c } during decision animation
+        animId: null
+      };
+
+      function drawSinglePanel(ctx, box, alpha, ep, C, compact = false, animDot = null) {
+        const pad = compact ? { l: 30, r: 14, t: 28, b: 32 } : { l: 60, r: 30, t: 30, b: 50 };
+        const plot = { x0: box.x + pad.l, y0: box.y + pad.t, w: box.w - pad.l - pad.r, h: box.h - pad.t - pad.b };
+        const maxE = 112, maxC = 118;
+        const toX = e => plot.x0 + (e / maxE) * plot.w;
+        const toY = c => plot.y0 + plot.h - (c / maxC) * plot.h;
+
+        // Subtle grid
+        if (!compact) {
+          ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+          for (let v = 20; v <= 100; v += 20) {
+            ctx.beginPath(); ctx.moveTo(toX(v), plot.y0); ctx.lineTo(toX(v), plot.y0 + plot.h); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(plot.x0, toY(v)); ctx.lineTo(plot.x0 + plot.w, toY(v)); ctx.stroke();
+          }
+        }
+
+        // Axes
+        ctx.strokeStyle = C.axis; ctx.lineWidth = compact ? 1.4 : 1.8;
+        ctx.beginPath();
+        ctx.moveTo(plot.x0, plot.y0);
+        ctx.lineTo(plot.x0, plot.y0 + plot.h);
+        ctx.lineTo(plot.x0 + plot.w, plot.y0 + plot.h);
+        ctx.stroke();
+
+        if (!compact) {
+          ctx.font = "600 11.5px " + getComputedStyle(document.body).getPropertyValue("--font-sans");
+          ctx.fillStyle = C.muted; ctx.textAlign = "center";
+          ctx.fillText("Quantity of education →", plot.x0 + plot.w / 2, plot.y0 + plot.h + 38);
+          ctx.save(); ctx.translate(18, plot.y0 + plot.h / 2); ctx.rotate(-Math.PI / 2);
+          ctx.fillText("Quantity of all other goods →", 0, 0); ctx.restore();
+        }
+
+        // Budget constraint AB
+        ctx.strokeStyle = C.text; ctx.lineWidth = compact ? 1.8 : 2.5;
+        ctx.beginPath(); ctx.moveTo(toX(0), toY(100)); ctx.lineTo(toX(100), toY(0)); ctx.stroke();
+
+        ctx.font = "700 " + (compact ? "10px " : "12px ") + getComputedStyle(document.body).getPropertyValue("--font-mono");
+        ctx.fillStyle = C.text; ctx.textAlign = "right"; ctx.fillText("A", toX(0) - 7, toY(100) + 4);
+        ctx.textAlign = "center"; ctx.fillText("B", toX(100), toY(0) + (compact ? 13 : 16));
+
+        const e0 = 100 * alpha, c0 = 100 * (1 - alpha);
+        const ui = util(e0, c0, alpha), ux = util(ep, 100, alpha);
+        const switches = ux > ui;
+
+        // Indifference curves i (private) & ii (public/reference)
+        drawIC(ctx, ui, alpha, toX, toY, plot, maxE, maxC, C.accent, compact ? 1.8 : 2.4);
+        if (switches) {
+          drawIC(ctx, ux, alpha, toX, toY, plot, maxE, maxC, C.green, compact ? 1.8 : 2.5);
+        } else {
+          // Point x lies below i: draw faint dashed curve through x, plus higher reference ii
+          drawIC(ctx, ux, alpha, toX, toY, plot, maxE, maxC, C.danger, compact ? 1.4 : 1.9, [5, 4]);
+          drawIC(ctx, ui * 1.18, alpha, toX, toY, plot, maxE, maxC, C.muted, compact ? 1.1 : 1.4, [3, 3]);
+        }
+
+        // Dashed projections: A -> x, x -> e_p, private -> e_0 & c_0
+        ctx.save(); ctx.setLineDash([4, 4]); ctx.lineWidth = compact ? 1.1 : 1.4;
+        ctx.strokeStyle = C.green;
+        ctx.beginPath(); ctx.moveTo(toX(0), toY(100)); ctx.lineTo(toX(ep), toY(100)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(toX(ep), toY(100)); ctx.lineTo(toX(ep), toY(0)); ctx.stroke();
+        ctx.strokeStyle = C.accent;
+        ctx.beginPath(); ctx.moveTo(toX(e0), toY(c0)); ctx.lineTo(toX(e0), toY(0)); ctx.stroke();
+        if (!compact) {
+          ctx.beginPath(); ctx.moveTo(toX(0), toY(c0)); ctx.lineTo(toX(e0), toY(c0)); ctx.stroke();
+        }
+        ctx.restore();
+
+        // Curve labels i and ii
+        if (!compact) {
+          const liE = clamp(e0 + 26, 20, 96);
+          const liC = clamp(cFromU(liE, ui, alpha), 10, 106);
+          ctx.font = "italic 700 13px " + getComputedStyle(document.body).getPropertyValue("--font-sans");
+          ctx.fillStyle = C.accent; ctx.textAlign = "left"; ctx.fillText("i", toX(liE) + 5, toY(liC));
+          if (switches) {
+            const liiE = clamp(ep + 26, 24, 96);
+            const liiC = clamp(cFromU(liiE, ux, alpha), 14, 112);
+            ctx.fillStyle = C.green; ctx.fillText("ii", toX(liiE) + 5, toY(liiC));
+          }
+        }
+
+        // Directional change arrow on x-axis
+        if (!compact && switches && Math.abs(ep - e0) > 3) {
+          const arrowCol = ep < e0 ? C.danger : C.green;
+          drawArrow(ctx, toX(e0), toY(0) - 8, toX(ep), toY(0) - 8, arrowCol, 2.5);
+          drawPill(ctx, toX((e0 + ep) / 2), toY(0) - 24, ep < e0 ? "Crowded Out" : "Increased", arrowCol, C.pillBg, arrowCol);
+        }
+
+        // Private optimum dot (e0, c0)
+        if (!compact) {
+          ctx.fillStyle = "rgba(56, 189, 248, 0.2)";
+          ctx.beginPath(); ctx.arc(toX(e0), toY(c0), 12, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = C.accent; ctx.strokeStyle = C.bg; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(toX(e0), toY(c0), compact ? 4.5 : 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // Free public school point x = (ep, 100)
+        if (!compact) {
+          ctx.fillStyle = switches ? "rgba(52, 211, 153, 0.22)" : "rgba(248, 113, 113, 0.22)";
+          ctx.beginPath(); ctx.arc(toX(ep), toY(100), 12, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.fillStyle = switches ? C.green : C.danger; ctx.strokeStyle = C.bg; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(toX(ep), toY(100), compact ? 4.5 : 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // Point labels
+        if (!compact) {
+          drawPill(ctx, toX(ep) + 28, toY(100) - 16, "x (Public)", switches ? C.green : C.danger, C.pillBg, switches ? C.green : C.danger);
+          drawPill(ctx, toX(e0), toY(0) + 15, "e₀", C.accent, C.pillBg, C.accent);
+          drawPill(ctx, toX(ep), toY(0) + 15, "e_p", switches ? C.green : C.danger, C.pillBg, switches ? C.green : C.danger);
+          drawPill(ctx, toX(0) - 20, toY(c0), "c₀", C.accent, C.pillBg, C.accent);
+        } else {
+          ctx.font = "700 10px " + getComputedStyle(document.body).getPropertyValue("--font-mono");
+          ctx.fillStyle = C.green; ctx.textAlign = "left"; ctx.fillText("x", toX(ep) + 6, toY(100) - 4);
+          ctx.fillStyle = C.accent; ctx.textAlign = "center"; ctx.fillText("e₀", toX(e0), toY(0) + 13);
+          ctx.fillStyle = switches ? C.green : C.danger; ctx.fillText("e_p", toX(ep), toY(0) + 13);
+        }
+
+        // Decision Animation Marker
+        if (animDot) {
+          ctx.fillStyle = C.warn; ctx.strokeStyle = C.bg; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(toX(animDot.e), toY(animDot.c), 8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+
+        return { plot, toX, toY };
+      }
+
+      function render() {
+        const C = getC();
+        if (state.view === "sandbox") {
+          const { ctx, w, h } = prepCanvas(cv);
+          ctx.fillStyle = C.bg; ctx.fillRect(0, 0, w, h);
+          drawSinglePanel(ctx, { x: 0, y: 0, w, h }, state.alpha, state.ep, C, false, state.animDot);
+        } else {
+          const { ctx, w, h } = prepCanvas(cvAll);
+          ctx.fillStyle = C.bg; ctx.fillRect(0, 0, w, h);
+          const pw = w / 3;
+          const items = [
+            { k: "A", lbl: "Panel A: Crowding Out", col: C.danger },
+            { k: "B", lbl: "Panel B: More Education", col: C.green },
+            { k: "C", lbl: "Panel C: Stays Private", col: C.accent }
+          ];
+          items.forEach((it, idx) => {
+            const p = PRESETS[it.k];
+            const bx = idx * pw;
+            if (idx > 0) {
+              ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+              ctx.beginPath(); ctx.moveTo(bx, 10); ctx.lineTo(bx, h - 10); ctx.stroke();
+            }
+            ctx.font = "700 11.5px " + getComputedStyle(document.body).getPropertyValue("--font-sans");
+            ctx.fillStyle = it.col; ctx.textAlign = "center";
+            ctx.fillText(it.lbl, bx + pw / 2, 16);
+            drawSinglePanel(ctx, { x: bx, y: 12, w: pw, h: h - 12 }, p.alpha, p.ep, C, true, null);
+          });
+        }
+
+        // Update Readouts
+        const e0 = 100 * state.alpha, c0 = 100 * (1 - state.alpha);
+        const ui = util(e0, c0, state.alpha), ux = util(state.ep, 100, state.alpha);
+        const switches = ux > ui;
+        const eStar = switches ? state.ep : e0;
+        const delta = eStar - e0;
+
+        document.getElementById("l1EpVal").textContent = `${state.ep} units`;
+        document.getElementById("l1AlphaVal").textContent = `${state.alpha.toFixed(2)} (e₀ = ${e0.toFixed(0)})`;
+        document.getElementById("l1E0").textContent = e0.toFixed(1);
+        document.getElementById("l1Ep").textContent = state.ep.toFixed(1);
+        document.getElementById("l1EStar").textContent = eStar.toFixed(1);
+        document.getElementById("l1Delta").textContent = `${delta >= 0 ? "+" : ""}${delta.toFixed(1)}`;
+        document.getElementById("l1Ui").textContent = ui.toFixed(1);
+        document.getElementById("l1Ux").textContent = ux.toFixed(1);
+
+        const v = document.getElementById("l1Verdict");
+        if (!switches) {
+          v.className = "status-banner st-accent";
+          v.innerHTML = `<span>UNCHANGED — STAYS PRIVATE (Panel C)</span><span>U_x &lt; U_i</span>`;
+        } else if (state.ep < e0) {
+          v.className = "status-banner st-danger";
+          v.innerHTML = `<span>CROWDING OUT (Panel A)</span><span>Education falls ${delta.toFixed(1)}</span>`;
+        } else {
+          v.className = "status-banner st-green";
+          v.innerHTML = `<span>MORE EDUCATION (Panel B)</span><span>Education rises +${delta.toFixed(1)}</span>`;
+        }
+      }
+
+      function setView(v) {
+        state.view = v;
+        const isS = v === "sandbox";
+        document.getElementById("l1ViewSandbox").classList.toggle("active", isS);
+        document.getElementById("l1View3Panel").classList.toggle("active", !isS);
+        document.getElementById("l1SandboxWrap").style.display = isS ? "block" : "none";
+        document.getElementById("l1OverviewWrap").style.display = isS ? "none" : "block";
+        document.getElementById("l1Hint").innerHTML = isS
+          ? "✋ Drag point <strong>x</strong> (public offer) or <strong>(e₀, c₀)</strong> (private choice) directly on the graph!"
+          : "👆 Click any of the 3 textbook panels above to load that exact preset into the Interactive Sandbox.";
+        render();
+      }
+
+      function loadPreset(k) {
+        const p = PRESETS[k];
+        state.alpha = p.alpha; state.ep = p.ep; state.animDot = null;
+        document.getElementById("l1AlphaSlider").value = p.alpha;
+        document.getElementById("l1EpSlider").value = p.ep;
+        document.getElementById("l1Title").textContent = p.title;
+        document.querySelectorAll("[data-l1preset]").forEach(b => b.classList.toggle("active", b.dataset.l1preset === k));
+        setView("sandbox");
+      }
+
+      // Direct Dragging on Sandbox Canvas
+      cv.addEventListener("pointerdown", e => {
+        const p = ptrPos(cv, e), r = cv.getBoundingClientRect();
+        const pad = { l: 60, r: 30, t: 30, b: 50 };
+        const pw = r.width - pad.l - pad.r, ph = r.height - pad.t - pad.b;
+        const toX = v => pad.l + (v / 112) * pw;
+        const toY = v => pad.t + ph - (v / 118) * ph;
+
+        const dX = Math.hypot(p.x - toX(state.ep), p.y - toY(100));
+        const dP = Math.hypot(p.x - toX(100 * state.alpha), p.y - toY(100 * (1 - state.alpha)));
+        if (dX < 28 && dX <= dP) { state.dragTarget = "x"; cv.setPointerCapture(e.pointerId); }
+        else if (dP < 28) { state.dragTarget = "priv"; cv.setPointerCapture(e.pointerId); }
+      });
+
+      cv.addEventListener("pointermove", e => {
+        if (!state.dragTarget) return;
+        const p = ptrPos(cv, e), r = cv.getBoundingClientRect();
+        const pad = { l: 60, r: 30 };
+        const eVal = ((p.x - pad.l) / (r.width - pad.l - pad.r)) * 112;
+        if (state.dragTarget === "x") {
+          state.ep = Math.round(clamp(eVal, 10, 85));
+          document.getElementById("l1EpSlider").value = state.ep;
+        } else {
+          state.alpha = Number(clamp(eVal / 100, 0.15, 0.80).toFixed(2));
+          document.getElementById("l1AlphaSlider").value = state.alpha;
+        }
+        document.querySelectorAll("[data-l1preset]").forEach(b => b.classList.remove("active"));
+        render();
+      });
+      cv.addEventListener("pointerup", () => { state.dragTarget = null; });
+
+      // Click on 3-Panel Overview loads that panel
+      cvAll.addEventListener("pointerdown", e => {
+        const p = ptrPos(cvAll, e), r = cvAll.getBoundingClientRect();
+        const idx = Math.floor((p.x / r.width) * 3);
+        const key = idx <= 0 ? "A" : idx === 1 ? "B" : "C";
+        loadPreset(key);
+        setActiveJump(key);
+      });
+
+      // Animate Decision
+      document.getElementById("l1AnimBtn").addEventListener("click", () => {
+        if (state.view !== "sandbox") setView("sandbox");
+        if (state.animId) cancelAnimationFrame(state.animId);
+        const e0 = 100 * state.alpha, c0 = 100 * (1 - state.alpha);
+        const switches = util(state.ep, 100, state.alpha) > util(e0, c0, state.alpha);
+        const t0 = performance.now(), dur = 1100;
+        function step(now) {
+          const f = Math.min(1, (now - t0) / dur);
+          const ease = switches ? (1 - Math.pow(1 - f, 3)) : Math.sin(f * Math.PI) * 0.55;
+          state.animDot = { e: e0 + (state.ep - e0) * ease, c: c0 + (100 - c0) * ease };
+          render();
+          if (f < 1) state.animId = requestAnimationFrame(step);
+          else setTimeout(() => { state.animDot = null; render(); }, 450);
+        }
+        state.animId = requestAnimationFrame(step);
+      });
+
+      document.getElementById("l1ViewSandbox").addEventListener("click", () => setView("sandbox"));
+      document.getElementById("l1View3Panel").addEventListener("click", () => { setView("3panel"); setActiveJump("3panel"); });
+      document.querySelectorAll("[data-l1preset]").forEach(b => b.addEventListener("click", () => { loadPreset(b.dataset.l1preset); setActiveJump(b.dataset.l1preset); }));
+      document.getElementById("l1EpSlider").addEventListener("input", e => { state.ep = Number(e.target.value); render(); });
+      document.getElementById("l1AlphaSlider").addEventListener("input", e => { state.alpha = Number(e.target.value); render(); });
+      document.getElementById("l1Reset").addEventListener("click", () => { loadPreset("A"); setActiveJump("A"); });
+
+      return { render, loadPreset, setView };
+    })();
+
+    /* =========================================================================
+       4. LAB 2: SCHOOL VOUCHERS & PRIVATE SUPPLEMENT
+       ========================================================================= */
+    const LAB2 = (() => {
+      const cv = document.getElementById("cvLab2");
+      const state = { ep: 32, alpha: 0.45, showX: true, showVoucher: true, showIC: true };
+
+      function render() {
+        const C = getC();
+        const { ctx, w, h } = prepCanvas(cv);
+        const pad = { l: 60, r: 30, t: 28, b: 50 };
+        const plot = { x0: pad.l, y0: pad.t, w: w - pad.l - pad.r, h: h - pad.t - pad.b };
+        const maxE = 185, maxC = 118;
+        const toX = e => plot.x0 + (e / maxE) * plot.w;
+        const toY = c => plot.y0 + plot.h - (c / maxC) * plot.h;
+
+        ctx.fillStyle = C.bg; ctx.fillRect(0, 0, w, h);
+
+        // Grid
+        ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+        for (let e = 25; e <= 175; e += 25) { ctx.beginPath(); ctx.moveTo(toX(e), plot.y0); ctx.lineTo(toX(e), plot.y0 + plot.h); ctx.stroke(); }
+        for (let c = 20; c <= 100; c += 20) { ctx.beginPath(); ctx.moveTo(plot.x0, toY(c)); ctx.lineTo(plot.x0 + plot.w, toY(c)); ctx.stroke(); }
+
+        // Axes
+        ctx.strokeStyle = C.axis; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(plot.x0, plot.y0); ctx.lineTo(plot.x0, plot.y0 + plot.h); ctx.lineTo(plot.x0 + plot.w, plot.y0 + plot.h); ctx.stroke();
+        ctx.font = "600 11.5px " + getComputedStyle(document.body).getPropertyValue("--font-sans");
+        ctx.fillStyle = C.muted; ctx.textAlign = "center";
+        ctx.fillText("Quantity of education →", plot.x0 + plot.w / 2, plot.y0 + plot.h + 38);
+        ctx.save(); ctx.translate(18, plot.y0 + plot.h / 2); ctx.rotate(-Math.PI / 2);
+        ctx.fillText("Quantity of all other goods →", 0, 0); ctx.restore();
+
+        // Exact math
+        const e0 = 100 * state.alpha, c0 = 100 * (1 - state.alpha), u0 = util(e0, c0, state.alpha);
+        const ux = util(state.ep, 100, state.alpha);
+        const pubSwitches = ux > u0;
+        const ePub = pubSwitches ? state.ep : e0, uPub = Math.max(u0, ux);
+
+        // Voucher optimum on kinked budget A -> x -> B'=(100+ep, 0)
+        const eUncon = state.alpha * (100 + state.ep);
+        const isCorner = eUncon < state.ep;
+        const eV = isCorner ? state.ep : eUncon;
+        const cV = isCorner ? 100 : (1 - state.alpha) * (100 + state.ep);
+        const uV = util(eV, cV, state.alpha);
+
+        // Private Budget Line AB
+        ctx.strokeStyle = C.muted; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(toX(0), toY(100)); ctx.lineTo(toX(100), toY(0)); ctx.stroke();
+        ctx.font = "700 11.5px " + getComputedStyle(document.body).getPropertyValue("--font-mono");
+        ctx.fillStyle = C.muted; ctx.textAlign = "right"; ctx.fillText("A", toX(0) - 7, toY(100) + 4);
+        ctx.textAlign = "center"; ctx.fillText("B", toX(100), toY(0) + 15);
+
+        // Voucher Kinked Budget Line A -> x -> B'
+        if (state.showVoucher) {
+          ctx.strokeStyle = C.green; ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(toX(0), toY(100));
+          ctx.lineTo(toX(state.ep), toY(100));
+          ctx.lineTo(toX(100 + state.ep), toY(0));
+          ctx.stroke();
+          ctx.fillStyle = C.green; ctx.textAlign = "center";
+          ctx.fillText("B'", toX(100 + state.ep), toY(0) + 15);
+        }
+
+        // Indifference Curves
+        if (state.showIC) {
+          drawIC(ctx, u0, state.alpha, toX, toY, plot, maxE, maxC, C.accent, 2.0, [4, 3]);
+          if (state.showVoucher) drawIC(ctx, uV, state.alpha, toX, toY, plot, maxE, maxC, C.green, 2.5);
+        }
+
+        // Private optimum dot
+        ctx.fillStyle = C.accent; ctx.strokeStyle = C.bg; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(toX(e0), toY(c0), 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        drawPill(ctx, toX(e0), toY(0) + 15, `e₀=${e0.toFixed(0)}`, C.accent, C.pillBg, C.accent);
+
+        // Take-it-or-leave-it point x
+        if (state.showX) {
+          ctx.fillStyle = C.warn; ctx.strokeStyle = C.bg; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(toX(state.ep), toY(100), 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          drawPill(ctx, toX(state.ep), toY(100) - 16, `x (e_p=${state.ep})`, C.warn, C.pillBg, C.warn);
+        }
+
+        // Voucher optimum dot
+        if (state.showVoucher) {
+          ctx.save(); ctx.strokeStyle = C.green; ctx.setLineDash([4, 3]); ctx.lineWidth = 1.4;
+          ctx.beginPath(); ctx.moveTo(toX(eV), toY(cV)); ctx.lineTo(toX(eV), toY(0)); ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = C.green; ctx.strokeStyle = C.bg; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.arc(toX(eV), toY(cV), 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          drawPill(ctx, toX(eV) + 38, toY(cV) - 14, isCorner ? "Corner (x)" : `Voucher (${eV.toFixed(0)})`, C.green, C.pillBg, C.green);
+        }
+
+        // Update Readouts
+        document.getElementById("l2EpVal").textContent = `${state.ep} units`;
+        document.getElementById("l2AlphaVal").textContent = state.alpha.toFixed(2);
+        document.getElementById("l2TabE0").textContent = e0.toFixed(1);
+        document.getElementById("l2TabU0").textContent = u0.toFixed(1);
+        document.getElementById("l2TabEpub").textContent = ePub.toFixed(1);
+        document.getElementById("l2TabUpub").textContent = uPub.toFixed(1);
+        document.getElementById("l2TabEv").textContent = eV.toFixed(1);
+        document.getElementById("l2TabUv").textContent = uV.toFixed(1);
+
+        const st = document.getElementById("l2Status");
+        st.className = "status-banner st-green";
+        st.innerHTML = isCorner
+          ? `<span>Corner Solution at x: e_v = e_p (${eV.toFixed(1)})</span><span>No Crowding Out</span>`
+          : `<span>Interior Supplement: +${(eV - state.ep).toFixed(1)} private top-up!</span><span>e_v = ${eV.toFixed(1)} ≥ e₀</span>`;
+      }
+
+      document.getElementById("l2EpSlider").addEventListener("input", e => { state.ep = Number(e.target.value); render(); });
+      document.getElementById("l2AlphaSlider").addEventListener("input", e => { state.alpha = Number(e.target.value); render(); });
+      document.getElementById("l2ShowX").addEventListener("change", e => { state.showX = e.target.checked; render(); });
+      document.getElementById("l2ShowVoucher").addEventListener("change", e => { state.showVoucher = e.target.checked; render(); });
+      document.getElementById("l2ShowIC").addEventListener("change", e => { state.showIC = e.target.checked; render(); });
+      document.getElementById("l2Reset").addEventListener("click", () => {
+        state.ep = 32; state.alpha = 0.45;
+        document.getElementById("l2EpSlider").value = 32;
+        document.getElementById("l2AlphaSlider").value = 0.45;
+        render();
+      });
+
+      return { render };
+    })();
+
+    /* =========================================================================
+       5. QUICK-JUMP NAVIGATION & INITIAL BOOT
+       ========================================================================= */
+    function setActiveJump(k) {
+      document.querySelectorAll(".jump-pill").forEach(p => p.classList.toggle("active", p.dataset.jump === k));
+    }
+
+    document.querySelectorAll(".jump-pill").forEach(pill => {
+      pill.addEventListener("click", () => {
+        const k = pill.dataset.jump;
+        setActiveJump(k);
+        if (k === "A" || k === "B" || k === "C") {
+          LAB1.loadPreset(k);
+          document.getElementById("sec-lab1").scrollIntoView({ behavior: "smooth" });
+        } else if (k === "3panel") {
+          LAB1.setView("3panel");
+          document.getElementById("sec-lab1").scrollIntoView({ behavior: "smooth" });
+        } else if (k === "voucher") {
+          document.getElementById("sec-lab2").scrollIntoView({ behavior: "smooth" });
+        }
+      });
+    });
+
+    function renderAll() {
+      LAB1.render();
+      LAB2.render();
+    }
+
+    window.addEventListener("resize", renderAll);
+
+    // Initial boot
+    try { applyTheme(localStorage.getItem("pf_theme") || "dark"); } catch (e) { applyTheme("dark"); }
+  </script>
+</body>
+</html>

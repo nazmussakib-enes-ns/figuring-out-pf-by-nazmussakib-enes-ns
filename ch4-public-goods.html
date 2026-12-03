@@ -1,0 +1,1847 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chapter 4: Public Goods — Figuring out PF</title>
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS: MATTE DARK (DEFAULT) & WARM PAPER LIGHT MODE
+       Shared localStorage key: `pf_theme`
+       ========================================================================= */
+    :root {
+      --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --radius-xl: 16px;
+      --radius-lg: 12px;
+      --radius-md: 9px;
+      --radius-sm: 6px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f131a;
+      --surface: #161c26;
+      --surface-2: #1d2533;
+      --hover: #242f40;
+      --border: #2a3446;
+      --border-strong: #3b4962;
+
+      --text: #e6ecf5;
+      --muted: #93a3b8;
+      --credit: rgba(147, 163, 184, 0.52);
+
+      --accent: #38bdf8;
+      --accent-bg: rgba(56, 189, 248, 0.13);
+      --accent-border: rgba(56, 189, 248, 0.38);
+
+      --accent-2: #fb923c;
+      --accent-2-bg: rgba(251, 146, 60, 0.13);
+      --accent-2-border: rgba(251, 146, 60, 0.38);
+
+      --green: #34d399;
+      --green-bg: rgba(52, 211, 153, 0.13);
+      --green-border: rgba(52, 211, 153, 0.38);
+
+      --rose: #fb7185;
+      --rose-bg: rgba(251, 113, 133, 0.13);
+      --rose-border: rgba(251, 113, 133, 0.38);
+
+      --purple: #a78bfa;
+      --purple-bg: rgba(167, 139, 250, 0.13);
+      --purple-border: rgba(167, 139, 250, 0.38);
+
+      --amber: #fbbf24;
+      --amber-bg: rgba(251, 191, 36, 0.13);
+      --amber-border: rgba(251, 191, 36, 0.38);
+
+      --canvas-bg: #0c1016;
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    [data-theme="light"] {
+      --bg: #f6f4ef;
+      --surface: #ffffff;
+      --surface-2: #efece4;
+      --hover: #e5e0d5;
+      --border: #dcd6c8;
+      --border-strong: #c4bca9;
+
+      --text: #1c2430;
+      --muted: #5b6778;
+      --credit: rgba(91, 103, 120, 0.55);
+
+      --accent: #0284c7;
+      --accent-bg: rgba(2, 132, 199, 0.09);
+      --accent-border: rgba(2, 132, 199, 0.32);
+
+      --accent-2: #ea580c;
+      --accent-2-bg: rgba(234, 88, 12, 0.09);
+      --accent-2-border: rgba(234, 88, 12, 0.32);
+
+      --green: #059669;
+      --green-bg: rgba(5, 150, 105, 0.09);
+      --green-border: rgba(5, 150, 105, 0.32);
+
+      --rose: #e11d48;
+      --rose-bg: rgba(225, 29, 72, 0.09);
+      --rose-border: rgba(225, 29, 72, 0.32);
+
+      --purple: #7c3aed;
+      --purple-bg: rgba(124, 58, 237, 0.09);
+      --purple-border: rgba(124, 58, 237, 0.32);
+
+      --amber: #d97706;
+      --amber-bg: rgba(217, 119, 6, 0.09);
+      --amber-border: rgba(217, 119, 6, 0.32);
+
+      --canvas-bg: #fbfaf7;
+      --shadow: 0 6px 20px rgba(28, 36, 48, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 220ms var(--ease), color 220ms var(--ease);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    /* =========================================================================
+       STICKY TOP NAVIGATION BAR
+       ========================================================================= */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .navbar-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .nav-left, .nav-center, .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link, .theme-btn {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      text-decoration: none;
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 150ms var(--ease);
+    }
+
+    .nav-link:hover, .theme-btn:hover {
+      background: var(--hover);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 0.94rem;
+      letter-spacing: -0.02em;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+
+    .ch-badge {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--green-bg);
+      color: var(--green);
+      border: 1px solid var(--green-border);
+    }
+
+    .jump-pill {
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 700;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 150ms var(--ease);
+    }
+
+    .jump-pill:hover {
+      border-color: var(--accent);
+      color: var(--text);
+      background: var(--hover);
+    }
+
+    .jump-pill.active {
+      background: var(--accent-bg);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+
+    /* =========================================================================
+       MAIN SHELL & SECTION CARDS
+       ========================================================================= */
+    .shell {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 20px 20px 44px;
+      display: flex;
+      flex-direction: column;
+      gap: 26px;
+    }
+
+    .lab-section {
+      scroll-margin-top: 72px;
+    }
+
+    .section-head {
+      margin-bottom: 12px;
+    }
+
+    .section-head h1, .section-head h2 {
+      font-size: clamp(1.2rem, 2.2vw, 1.5rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+
+    .section-head p {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-top: 3px;
+      max-width: 82ch;
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.58fr) minmax(320px, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .workspace { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title { font-size: 0.96rem; font-weight: 700; }
+    .card-sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9.2;
+      background: var(--canvas-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .canvas-box.tall-stack {
+      aspect-ratio: 10 / 11.2;
+      max-height: 760px;
+    }
+
+    canvas.econ-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .hint-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .hint-accent { color: var(--amber); font-weight: 600; }
+
+    /* =========================================================================
+       CONTROLS, SLIDERS, READOUTS & THEORY PANELS
+       ========================================================================= */
+    .side-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sec-label {
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+
+    .btn {
+      font-family: var(--font-sans);
+      font-size: 0.77rem;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 150ms var(--ease);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn:hover { background: var(--hover); border-color: var(--accent); }
+    .btn.active { background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent); }
+    .btn.active-green { background: var(--green-bg); border-color: var(--green-border); color: var(--green); }
+    .btn.active-amber { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber); }
+    .btn.active-rose { background: var(--rose-bg); border-color: var(--rose-border); color: var(--rose); }
+    .btn.active-purple { background: var(--purple-bg); border-color: var(--purple-border); color: var(--purple); }
+
+    .btn-anim {
+      width: 100%;
+      justify-content: center;
+      background: var(--accent);
+      color: #061b26;
+      border-color: var(--accent);
+      font-weight: 700;
+      padding: 8px 12px;
+      margin-bottom: 10px;
+    }
+    .btn-anim:hover { filter: brightness(1.08); background: var(--accent); color: #061b26; }
+
+    .slider-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      margin-bottom: 9px;
+    }
+
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.77rem;
+      margin-bottom: 5px;
+    }
+
+    .slider-val {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      background: var(--rose-bg);
+      border: 1px solid var(--rose-border);
+      border-radius: var(--radius-sm);
+      margin-bottom: 9px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--rose);
+      cursor: pointer;
+    }
+
+    .toggle-row input { accent-color: var(--rose); width: 16px; height: 16px; cursor: pointer; }
+
+    .status-banner {
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.79rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .st-green { background: var(--green-bg); border-color: var(--green-border); color: var(--green); }
+    .st-amber { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber); }
+    .st-rose { background: var(--rose-bg); border-color: var(--rose-border); color: var(--rose); }
+    .st-accent { background: var(--accent-bg); border-color: var(--accent-border); color: var(--accent); }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .metric {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+    }
+
+    .metric-k { font-size: 0.69rem; color: var(--muted); }
+    .metric-v { font-family: var(--font-mono); font-size: 0.9rem; font-weight: 700; margin-top: 2px; }
+
+    .c-accent { color: var(--accent); }
+    .c-accent2 { color: var(--accent-2); }
+    .c-green { color: var(--green); }
+    .c-rose { color: var(--rose); }
+    .c-purple { color: var(--purple); }
+    .c-amber { color: var(--amber); }
+
+    .formula-box {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--green);
+      background: var(--canvas-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    .theory-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--green);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-size: 0.79rem;
+      color: var(--muted);
+    }
+
+    .theory-box h4 {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--green);
+      margin-bottom: 6px;
+    }
+
+    .theory-box ul {
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .theory-box strong { color: var(--text); }
+
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.75rem;
+      margin-top: 8px;
+    }
+    .compare-table th, .compare-table td {
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .compare-table th { background: var(--canvas-bg); color: var(--text); font-weight: 700; }
+    .compare-table td { color: var(--muted); }
+    .compare-table strong { color: var(--text); }
+
+    /* =========================================================================
+       LAB 3: 2x2 GOODS CLASSIFIER MATRIX
+       ========================================================================= */
+    .matrix-wrap {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .matrix-wrap { grid-template-columns: 1fr; }
+    }
+
+    .matrix-grid {
+      display: grid;
+      grid-template-columns: 92px repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 640px) {
+      .matrix-grid { grid-template-columns: 1fr; }
+      .matrix-axis-corner, .matrix-col-head, .matrix-row-head { display: none; }
+    }
+
+    .matrix-col-head, .matrix-row-head {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 6px;
+    }
+
+    .quadrant {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      min-height: 158px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 180ms var(--ease), box-shadow 180ms var(--ease);
+    }
+
+    .quadrant.highlighted {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-bg);
+    }
+
+    .quad-title {
+      font-size: 0.77rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .quad-sub {
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      color: var(--muted);
+    }
+
+    .good-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .good-chip {
+      font-family: var(--font-sans);
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 160ms var(--ease);
+    }
+
+    .good-chip:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .good-chip.selected {
+      background: var(--accent-bg);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .tech-toggle-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 9px 11px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.77rem;
+    }
+
+    .tech-toggle-card label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .tech-toggle-card input { accent-color: var(--purple); width: 15px; height: 15px; cursor: pointer; }
+
+    /* =========================================================================
+       BOTTOM PAGINATION & DISCREET FOOTER
+       ========================================================================= */
+    .chapter-pager {
+      margin-top: 8px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .pager-link {
+      padding: 9px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.81rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 150ms var(--ease);
+    }
+
+    .pager-link:hover {
+      background: var(--surface-2);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .page-footer {
+      display: flex;
+      justify-content: center;
+      padding-top: 4px;
+    }
+
+    .credit-mark {
+      font-size: 0.72rem;
+      letter-spacing: 0.03em;
+      color: var(--credit);
+      user-select: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- =========================================================================
+       STICKY TOP NAVIGATION BAR
+       ========================================================================= -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <div class="nav-left">
+        <a href="index.html" class="nav-link">← Home</a>
+        <span class="brand-title"><span class="brand-dot"></span>Figuring out PF</span>
+        <span class="ch-badge">Ch. 4 — Public Goods</span>
+      </div>
+
+      <div class="nav-center" aria-label="Quick jump to Chapter 4 figures">
+        <button class="jump-pill active" data-jump="4.1">Fig. 4.1</button>
+        <button class="jump-pill" data-jump="4.2">Fig. 4.2</button>
+        <button class="jump-pill" data-jump="4.3">Fig. 4.3</button>
+        <button class="jump-pill" data-jump="4.4">Fig. 4.4</button>
+        <button class="jump-pill" data-jump="matrix">2×2 Classifier</button>
+      </div>
+
+      <div class="nav-right">
+        <button class="theme-btn" id="themeToggle" aria-label="Toggle Dark and Light Mode">
+          <span id="themeIcon">☀</span>
+          <span id="themeLabel">Paper</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- =======================================================================
+         LAB 1: PRIVATE-GOOD BENCHMARK — HORIZONTAL SUMMATION (FIGS. 4.1 & 4.2)
+         ======================================================================= -->
+    <section class="lab-section" id="sec-lab1">
+      <div class="section-head">
+        <h1>Lab 1: Private-Good Benchmark — Horizontal Summation &amp; Equilibrium (Figs. 4.1 &amp; 4.2)</h1>
+        <p>For a rival, excludable private good (fig leaves), everyone sees the same market price <strong>P_f</strong> and chooses their own quantity. Market demand sums individual quantities <em>horizontally</em>.</p>
+      </div>
+
+      <div class="workspace">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title" id="l1Title">Figure 4.1: Horizontal Summation of Demand Curves (Fig Leaves)</div>
+              <div class="card-sub">Panels A (Adam), B (Eve), and C (Market D_f^{A+E}). Drag the horizontal dashed Price line up or down!</div>
+            </div>
+            <div class="btn-row" style="margin:0;">
+              <button class="btn active" id="l1Mode41">Fig. 4.1: Horizontal Sum</button>
+              <button class="btn" id="l1Mode42">Fig. 4.2: Market Equilibrium</button>
+            </div>
+          </div>
+
+          <div class="canvas-box"><canvas id="cvLab1" class="econ-canvas"></canvas></div>
+
+          <div class="hint-bar">
+            <span class="hint-accent">✋ Drag the horizontal dashed Price line (P_f) on Panel A, B, or C to inspect quantities at any price.</span>
+            <button class="btn" id="l1Reset">Reset to Textbook</button>
+          </div>
+        </div>
+
+        <div class="side-stack">
+          <div class="card">
+            <div class="sec-label">Interactive Controls</div>
+            <button class="btn btn-anim" id="l1AnimBtn">▶ Animate Horizontal Sum (q_A + q_E → Q)</button>
+
+            <div class="slider-box">
+              <div class="slider-top"><span>Test Market Price (P_f)</span><span class="slider-val" id="l1PVal">$5.00</span></div>
+              <input type="range" id="l1PSlider" min="0.50" max="8.00" step="0.25" value="5.00" />
+            </div>
+
+            <div class="slider-box">
+              <div class="slider-top"><span>Adam's Demand Shift (ΔD^A)</span><span class="slider-val c-accent" id="l1ShAVal">0.0</span></div>
+              <input type="range" id="l1ShASlider" min="-1.5" max="1.5" step="0.25" value="0" />
+            </div>
+
+            <div class="slider-box">
+              <div class="slider-top"><span>Eve's Demand Shift (ΔD^E)</span><span class="slider-val c-accent2" id="l1ShEVal">0.0</span></div>
+              <input type="range" id="l1ShESlider" min="-1.5" max="1.5" step="0.25" value="0" />
+            </div>
+
+            <div class="slider-box" id="l1ShSBox" style="display:none;">
+              <div class="slider-top"><span>Supply Shift (ΔS_f)</span><span class="slider-val c-purple" id="l1ShSVal">0.0</span></div>
+              <input type="range" id="l1ShSSlider" min="-1.5" max="1.5" step="0.25" value="0" />
+            </div>
+
+            <div id="l1Status" class="status-banner st-accent"></div>
+
+            <div class="metrics">
+              <div class="metric"><div class="metric-k">Adam Quantity (q_A)</div><div class="metric-v c-accent" id="l1Qa">1.00</div></div>
+              <div class="metric"><div class="metric-k">Eve Quantity (q_E)</div><div class="metric-v c-accent2" id="l1Qe">2.00</div></div>
+              <div class="metric"><div class="metric-k">Market Quantity (Q = q_A + q_E)</div><div class="metric-v c-green" id="l1Qt">3.00</div></div>
+              <div class="metric"><div class="metric-k" id="l1EqLbl">Equilibrium (P*, Q*)</div><div class="metric-v c-purple" id="l1EqVal">$4.00 | 4.50</div></div>
+            </div>
+          </div>
+
+          <div class="theory-box">
+            <h4>Why Horizontal Summation? (Private Goods)</h4>
+            <ul>
+              <li><strong>Rival &amp; Excludable:</strong> A fig leaf consumed by Adam cannot be consumed by Eve. At any single price <em>P_f</em>, total market demand is the horizontal sum of quantities: <strong>Q = q_A + q_E</strong>.</li>
+              <li><strong>Private Efficiency (Fig. 4.2):</strong> Setting <em>P_a = $1</em> makes <em>P_f = MRS_fa</em>. At equilibrium ($4), Adam buys 1½ and Eve buys 3, both setting their personal MRS equal to MRT.</li>
+            </ul>
+            <div class="formula-box">MRS_fa(Adam) = MRS_fa(Eve) = MRT_fa = $4.00</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         LAB 2: PUBLIC-GOOD CASE — VERTICAL SUMMATION & SAMUELSON (FIGS. 4.3 & 4.4)
+         ======================================================================= -->
+    <section class="lab-section" id="sec-lab2">
+      <div class="section-head">
+        <h2>Lab 2: Public-Good Case — Vertical Summation &amp; The Samuelson Condition (Figs. 4.3 &amp; 4.4)</h2>
+        <p>For a non-rival, non-excludable public good (fireworks), everyone watches the <em>exact same quantity</em> <strong>r</strong>, so we sum individual willingness to pay <em>vertically</em>.</p>
+      </div>
+
+      <div class="workspace">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title" id="l2Title">Figure 4.3: Vertical Summation of Demand Curves (Fireworks)</div>
+              <div class="card-sub">Panels A (Adam), B (Eve), and C (Group WTP D_r^{A+E}) share the exact same horizontal axis r (0–100 rockets/yr).</div>
+            </div>
+            <div class="btn-row" style="margin:0;">
+              <button class="btn active" id="l2Mode43">Fig. 4.3: Vertical Sum</button>
+              <button class="btn" id="l2Mode44">Fig. 4.4: Samuelson Equilibrium</button>
+            </div>
+          </div>
+
+          <div class="canvas-box tall-stack"><canvas id="cvLab2" class="econ-canvas"></canvas></div>
+
+          <div class="hint-bar">
+            <span class="hint-accent">✋ Drag the vertical dashed Quantity line (r) left or right across all 3 stacked panels simultaneously!</span>
+            <button class="btn" id="l2Reset">Reset Textbook</button>
+          </div>
+        </div>
+
+        <div class="side-stack">
+          <div class="card">
+            <div class="sec-label">Worked Example Presets &amp; Animation</div>
+            <button class="btn btn-anim" id="l2AnimBtn">▶ Animate Vertical Sum (P_A + P_E → Group WTP)</button>
+
+            <div class="btn-row">
+              <button class="btn" id="l2Ex20Low">r=20 (MC=$5 → Acquire)</button>
+              <button class="btn" id="l2Ex20High">r=20 (MC=$11 → Reject)</button>
+              <button class="btn active-green" id="l2Ex45">Samuelson Optimum (r*=45)</button>
+            </div>
+
+            <div class="slider-box">
+              <div class="slider-top"><span>Fireworks Quantity (r rockets/yr)</span><span class="slider-val" id="l2RVal">20 rockets</span></div>
+              <input type="range" id="l2RSlider" min="0" max="95" step="1" value="20" />
+            </div>
+
+            <div class="slider-box">
+              <div class="slider-top"><span>Marginal Cost Shift (ΔMC / S_r)</span><span class="slider-val c-purple" id="l2McShVal">$0.00</span></div>
+              <input type="range" id="l2McShSlider" min="-2.0" max="7.0" step="0.5" value="0" />
+            </div>
+
+            <!-- Free-Rider Simulator (visible in Fig 4.4 mode) -->
+            <div id="l2FreeRiderWrap" style="display:none;">
+              <label class="toggle-row">
+                <span>Simulate Adam Free-Riding (Hide WTP)</span>
+                <input type="checkbox" id="l2FreeRideToggle" />
+              </label>
+              <div class="slider-box" id="l2FrSliderBox" style="display:none;">
+                <div class="slider-top"><span>Adam's Reported WTP Share</span><span class="slider-val c-rose" id="l2FrPctVal">0% (Full Free Ride)</span></div>
+                <input type="range" id="l2FrSlider" min="0" max="100" step="10" value="0" />
+              </div>
+            </div>
+
+            <div id="l2Status" class="status-banner st-green"></div>
+
+            <div class="metrics">
+              <div class="metric"><div class="metric-k">Adam WTP (MRS_ra^A)</div><div class="metric-v c-accent" id="l2Pa">$6.00</div></div>
+              <div class="metric"><div class="metric-k">Eve WTP (MRS_ra^E)</div><div class="metric-v c-accent2" id="l2Pe">$4.00</div></div>
+              <div class="metric"><div class="metric-k">Group WTP (Sum)</div><div class="metric-v c-green" id="l2Pt">$10.00</div></div>
+              <div class="metric"><div class="metric-k">Marginal Cost (MRT / S_r)</div><div class="metric-v c-purple" id="l2Mc">$5.00</div></div>
+            </div>
+          </div>
+
+          <div class="theory-box">
+            <h4>Private vs. Public Efficiency Condition</h4>
+            <table class="compare-table">
+              <thead>
+                <tr><th>Feature</th><th>Private Good</th><th>Public Good</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Rule</strong></td><td><strong>MRS^A = MRS^E = MRT</strong></td><td><strong>MRS^A + MRS^E = MRT</strong></td></tr>
+                <tr><td><strong>Summation</strong></td><td>Horizontal (add Q at fixed P)</td><td>Vertical (add P at fixed Q)</td></tr>
+                <tr><td><strong>Kink?</strong></td><td>If choke prices differ</td><td>At <strong>r = 70</strong> where Eve's WTP = $0</td></tr>
+              </tbody>
+            </table>
+            <div class="formula-box">Samuelson Condition: MRS_ra(Adam) + MRS_ra(Eve) = MRT_ra</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         LAB 3: INTERACTIVE 2×2 GOODS CLASSIFIER & PROVISION VS. PRODUCTION
+         ======================================================================= -->
+    <section class="lab-section" id="sec-lab3">
+      <div class="section-head">
+        <h2>Lab 3: Interactive 2×2 Goods Classifier &amp; Provision vs. Production</h2>
+        <p>Classification is not permanent—it depends on technology and policy. Toggle real-world innovations below to watch goods shift quadrants, and click any item to inspect its provision vs. production details.</p>
+      </div>
+
+      <div class="matrix-wrap">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Rivalry × Excludability Matrix</div>
+              <div class="card-sub">Click any good chip to highlight its quadrant and inspect its economic classification.</div>
+            </div>
+          </div>
+
+          <div class="matrix-grid" id="matrixGrid">
+            <div class="matrix-axis-corner"></div>
+            <div class="matrix-col-head">Excludable</div>
+            <div class="matrix-col-head">Non-Excludable</div>
+
+            <div class="matrix-row-head">Rival</div>
+            <div class="quadrant" id="q-private">
+              <div class="quad-title"><span class="c-accent2">Pure Private Goods</span><span class="quad-sub">Rival • Excludable</span></div>
+              <div class="good-chips" id="chips-private"></div>
+            </div>
+            <div class="quadrant" id="q-common">
+              <div class="quad-title"><span class="c-amber">Common-Pool (Impure)</span><span class="quad-sub">Rival • Non-excludable</span></div>
+              <div class="good-chips" id="chips-common"></div>
+            </div>
+
+            <div class="matrix-row-head">Non-Rival</div>
+            <div class="quadrant" id="q-club">
+              <div class="quad-title"><span class="c-purple">Club / Impure Public</span><span class="quad-sub">Non-rival • Excludable</span></div>
+              <div class="good-chips" id="chips-club"></div>
+            </div>
+            <div class="quadrant" id="q-public">
+              <div class="quad-title"><span class="c-green">Pure Public Goods</span><span class="quad-sub">Non-rival • Non-excludable</span></div>
+              <div class="good-chips" id="chips-public"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="side-stack">
+          <div class="card">
+            <div class="sec-label">Technology &amp; Policy Shifters</div>
+
+            <div class="tech-toggle-card">
+              <label><input type="checkbox" id="tgEzpass" /> Add E-ZPass / Congestion Pricing</label>
+              <span class="c-amber" style="font-family:var(--font-mono); font-size:0.7rem;">Streets</span>
+            </div>
+            <div class="tech-toggle-card">
+              <label><input type="checkbox" id="tgGps" checked /> Post-2000 Open Civilian GPS</label>
+              <span class="c-green" style="font-family:var(--font-mono); font-size:0.7rem;">GPS</span>
+            </div>
+            <div class="tech-toggle-card">
+              <label><input type="checkbox" id="tgJammer" /> Add Lighthouse Jamming Device</label>
+              <span class="c-purple" style="font-family:var(--font-mono); font-size:0.7rem;">Lighthouse</span>
+            </div>
+            <div class="tech-toggle-card">
+              <label><input type="checkbox" id="tgBkash" /> Add bKash / MFS Financial Inclusion</label>
+              <span class="c-accent" style="font-family:var(--font-mono); font-size:0.7rem;">BD NPSB</span>
+            </div>
+
+            <div id="m3Detail" class="theory-box" style="margin-top:10px;"></div>
+          </div>
+
+          <div class="theory-box">
+            <h4>Provision vs. Production (Exam Trap!)</h4>
+            <ul>
+              <li><strong>Provision ≠ Production:</strong> <em>Provision</em> = who pays/decides; <em>Production</em> = who physically delivers the service (e.g., city pays private contractors for garbage collection).</li>
+              <li><strong>Publicly Provided Private Goods:</strong> Rival &amp; excludable goods supplied by government (e.g., government hospitals, free school meals, public housing).</li>
+              <li><strong>Privately Provided Public Goods:</strong> Non-rival &amp; non-excludable goods funded by donations (e.g., Central Park flower beds).</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         BOTTOM PAGINATION BAR & DISCREET FOOTER
+         ======================================================================= -->
+    <nav class="chapter-pager" aria-label="Chapter pagination">
+      <a href="ch3-welfare-economics.html" class="pager-link">← Ch. 3: Normative Analysis</a>
+      <a href="index.html" class="pager-link">Master TOC</a>
+      <a href="ch5-externalities.html" class="pager-link">Ch. 5: Externalities →</a>
+    </nav>
+
+    <footer class="page-footer">
+      <span class="credit-mark">made by Nazmus Sakib-enes-ns</span>
+    </footer>
+  </main>
+
+  <script>
+    /* =========================================================================
+       1. THEME MANAGEMENT (`pf_theme`) & CANVAS PALETTE
+       ========================================================================= */
+    function getColors() {
+      const dark = document.documentElement.getAttribute("data-theme") !== "light";
+      return dark ? {
+        bg: "#0c1016",
+        grid: "rgba(147, 163, 184, 0.13)",
+        axis: "#64748b",
+        text: "#e6ecf5",
+        muted: "#93a3b8",
+        accent: "#38bdf8",
+        accent2: "#fb923c",
+        green: "#34d399",
+        rose: "#fb7185",
+        purple: "#a78bfa",
+        amber: "#fbbf24",
+        dwlFill: "rgba(251, 113, 133, 0.24)",
+        pillBg: "rgba(15, 19, 26, 0.94)"
+      } : {
+        bg: "#fbfaf7",
+        grid: "rgba(91, 103, 120, 0.12)",
+        axis: "#475569",
+        text: "#1c2430",
+        muted: "#5b6778",
+        accent: "#0284c7",
+        accent2: "#ea580c",
+        green: "#059669",
+        rose: "#e11d48",
+        purple: "#7c3aed",
+        amber: "#d97706",
+        dwlFill: "rgba(225, 29, 72, 0.18)",
+        pillBg: "rgba(255, 255, 255, 0.95)"
+      };
+    }
+
+    function applyTheme(t) {
+      document.documentElement.setAttribute("data-theme", t);
+      try { localStorage.setItem("pf_theme", t); } catch (e) {}
+      document.getElementById("themeIcon").textContent = t === "dark" ? "☀" : "☾";
+      document.getElementById("themeLabel").textContent = t === "dark" ? "Paper" : "Slate";
+      LAB1.render();
+      LAB2.render();
+    }
+
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      applyTheme(next);
+    });
+
+    /* =========================================================================
+       2. HIGH-DPI CANVAS HELPERS
+       ========================================================================= */
+    function prepCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(320, Math.round(rect.width));
+      const h = Math.max(240, Math.round(rect.height));
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function ptrPos(canvas, evt) {
+      const r = canvas.getBoundingClientRect();
+      return { x: evt.clientX - r.left, y: evt.clientY - r.top };
+    }
+
+    function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+    function drawPill(ctx, x, y, text, color, bg, border) {
+      ctx.save();
+      ctx.font = "700 10.5px " + getComputedStyle(document.body).getPropertyValue("--font-mono");
+      const tw = ctx.measureText(text).width;
+      const pw = tw + 11, ph = 18;
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = border || color;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(x - pw / 2, y - ph / 2, pw, ph, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, x, y + 0.5);
+      ctx.restore();
+    }
+
+    /* =========================================================================
+       3. LAB 1: PRIVATE-GOOD BENCHMARK — HORIZONTAL SUMMATION (FIGS. 4.1 & 4.2)
+       ========================================================================= */
+    const LAB1 = (() => {
+      const cv = document.getElementById("cvLab1");
+      const state = {
+        mode: "4.1", // "4.1" or "4.2"
+        P: 5.0,
+        shA: 0,
+        shE: 0,
+        shS: 0,
+        drag: false,
+        animT: null,
+        animId: null
+      };
+
+      const qA = (p) => Math.max(0, (7 + state.shA - p) / 2);
+      const qE = (p) => Math.max(0, 7 + state.shE - p);
+      const qM = (p) => qA(p) + qE(p);
+      const pS = (q) => (1.75 + state.shS) + 0.5 * q;
+
+      // Exact equilibrium solver (handles kink cleanly via bisection)
+      function solveEq() {
+        let lo = 0, hi = 10;
+        for (let i = 0; i < 40; i++) {
+          const mid = 0.5 * (lo + hi);
+          const qd = qM(mid);
+          const qs = Math.max(0, (mid - (1.75 + state.shS)) / 0.5);
+          if (qd > qs) lo = mid; else hi = mid;
+        }
+        const Pstar = 0.5 * (lo + hi);
+        return { Pstar, Qstar: qM(Pstar), qAstar: qA(Pstar), qEstar: qE(Pstar) };
+      }
+
+      function render() {
+        const C = getColors();
+        const { ctx, w, h } = prepCanvas(cv);
+        ctx.fillStyle = C.bg;
+        ctx.fillRect(0, 0, w, h);
+
+        const top = 34, bot = 44, gap = 36;
+        const left = 42, right = 18;
+        const pw = (w - left - right - gap * 2) / 3;
+        const ph = h - top - bot;
+        const maxP = 9;
+        const toY = p => top + ph - (p / maxP) * ph;
+
+        const panels = [
+          { title: "A. Adam (D_f^A)", x0: left, maxQ: 5, qFn: qA, col: C.accent, lbl: "D_f^A" },
+          { title: "B. Eve (D_f^E)", x0: left + pw + gap, maxQ: 9, qFn: qE, col: C.accent2, lbl: "D_f^E" },
+          { title: "C. Market (D_f^{A+E})", x0: left + (pw + gap) * 2, maxQ: 13, qFn: qM, col: C.green, lbl: "D_f^{A+E}", isMkt: true }
+        ];
+
+        const eq = solveEq();
+
+        // Draw each panel
+        panels.forEach(pn => {
+          const toX = q => pn.x0 + (q / pn.maxQ) * pw;
+
+          // Grid lines
+          ctx.strokeStyle = C.grid;
+          ctx.lineWidth = 1;
+          for (let p = 2; p <= 8; p += 2) {
+            ctx.beginPath(); ctx.moveTo(pn.x0, toY(p)); ctx.lineTo(pn.x0 + pw, toY(p)); ctx.stroke();
+          }
+
+          // Axes
+          ctx.strokeStyle = C.axis;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(pn.x0, top);
+          ctx.lineTo(pn.x0, top + ph);
+          ctx.lineTo(pn.x0 + pw, top + ph);
+          ctx.stroke();
+
+          // Panel Title & Axis Labels
+          ctx.font = "700 11.5px " + getComputedStyle(document.body).getPropertyValue("--font-sans");
+          ctx.fillStyle = pn.col;
+          ctx.textAlign = "center";
+          ctx.fillText(pn.title, pn.x0 + pw / 2, 18);
+
+          ctx.font = "600 10px " + getComputedStyle(document.body).getPropertyValue("--font-mono");
+          ctx.fillStyle = C.muted;
+          ctx.textAlign = "right";
+          ctx.fillText("P_f", pn.x0 - 6, top + 6);
+          ctx.textAlign = "right";
+          ctx.fillText("f / yr", pn.x0 + pw, top + ph + 30);
+
+          // Y-axis numeric ticks
+          for (let p = 2; p <= 8; p += 2) {
+            ctx.fillStyle = C.muted;
+            ctx.textAlign = "right";
+            ctx.fillText("$" + p, pn.x0 - 6, toY(p) + 3.5);
+          }
+
+          // Demand Curve (sampled to handle kinks cleanly)
+          ctx.strokeStyle = pn.col;
+          ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          let started = false;
+          for (let i = 0; i <= 90; i++) {
+            const p = maxP * (1 - i / 90);
+            const q = pn.qFn(p);
+            if (q <= pn.maxQ && p >= 0) {
+              const sx = toX(q), sy = toY(p);
+              if (!started) { ctx.moveTo(sx, sy); started = true; }
+              else ctx.lineTo(sx, sy);
+            }
+          }
+          ctx.stroke();
+
+          // Supply Curve S_f in Panel C (Fig 4.2 mode)
+          if (pn.isMkt && state.mode === "4.2") {
+            ctx.strokeStyle = C.purple;
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            const qEnd = Math.min(pn.maxQ, (maxP - (1.75 + state.shS)) / 0.5);
+            ctx.moveTo(toX(0), toY(clamp(pS(0), 0, maxP)));
+            ctx.lineTo(toX(qEnd), toY(clamp(pS(qEnd), 0, maxP)));
+            ctx.stroke();
+            ctx.fillStyle = C.purple;
+            ctx.font = "700 11px " + getComputedStyle(document.body).getPropertyValue("--font-mono");
+            ctx.textAlign = "left";
+            ctx.fillText("S_f", toX(qEnd) - 20, toY(clamp(pS(qEnd), 0, maxP)) - 8);
+
+            // Highlight Equilibrium Dot
+            ctx.fillStyle = C.purple;
+            ctx.strokeStyle = C.bg;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(toX(eq.Qstar), toY(eq.Pstar), 5.5, 0, Math.PI * 2);
+            ctx.fill(); ctx.stroke();
+          }
+
+          // Active Test Price dashed line & quantity projection
+          const qNow = pn.qFn(state.P);
+          const sy = toY(state.P);
+          const sx = toX(Math.min(pn.maxQ, qNow));
+
+          ctx.save();
+          ctx.strokeStyle = C.amber;
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([5, 4]);
+          ctx.beginPath(); ctx.moveTo(pn.x0, sy); ctx.lineTo(pn.x0 + pw, sy); ctx.stroke();
+          ctx.strokeStyle = pn.col;
+          ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx, top + ph); ctx.stroke();
+          ctx.restore();
+
+          // Highlighted horizontal measurement bar
+          if (!pn.isMkt) {
+            ctx.fillStyle = pn.col;
+            ctx.globalAlpha = 0.25;
+            ctx.fillRect(pn.x0, sy - 4, Math.max(0, sx - pn.x0), 8);
+            ctx.globalAlpha = 1;
+          } else {
+            // In Panel C, show stacked segments q_A (accent) + q_E (accent2)
+            const wA = (qA(state.P) / pn.maxQ) * pw;
+            const wE = (qE(state.P) / pn.maxQ) * pw;
+            ctx.fillStyle = C.accent; ctx.globalAlpha = 0.35;
+            ctx.fillRect(pn.x0, sy - 4, wA, 8);
+            ctx.fillStyle = C.accent2;
+            ctx.fillRect(pn.x0 + wA, sy - 4, wE, 8);
+            ctx.globalAlpha = 1;
+          }
+
+          // Point dot & Axis Readouts
+          ctx.fillStyle = pn.col;
+          ctx.strokeStyle = C.bg;
+          ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(sx, sy, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+          drawPill(ctx, sx, top + ph + 14, qNow.toFixed(1), pn.col, C.pillBg, pn.col);
+        });
+
+        // Price pill on Panel A left axis
+        drawPill(ctx, left - 20, toY(state.P), "$" + state.P.toFixed(1), C.amber, C.pillBg, C.amber);
+
+        // Horizontal Sum Animation Overlay
+        if (state.animT !== null) {
+          const t = state.animT;
+          const sy = toY(state.P);
+          const pA = panels[0], pB = panels[1], pC = panels[2];
+          const wA_src = (qA(state.P) / pA.maxQ) * pw;
+          const wA_dst = (qA(state.P) / pC.maxQ) * pw;
+          const wE_src = (qE(state.P) / pB.maxQ) * pw;
+          const wE_dst = (qE(state.P) / pC.maxQ) * pw;
+
+          const curXA = pA.x0 + (pC.x0 - pA.x0) * t;
+          const curWA = wA_src + (wA_dst - wA_src) * t;
+          const curXE = pB.x0 + (pC.x0 + wA_dst - pB.x0) * t;
+          const curWE = wE_src + (wE_dst - wE_src) * t;
+
+          ctx.fillStyle = C.accent;
+          ctx.fillRect(curXA, sy - 6, curWA, 12);
+          ctx.fillStyle = C.accent2;
+          ctx.fillRect(curXE, sy - 6, curWE, 12);
+        }
+
+        // Update DOM Readouts
+        const qa = qA(state.P), qe = qE(state.P), qt = qa + qe;
+        document.getElementById("l1PVal").textContent = "$" + state.P.toFixed(2);
+        document.getElementById("l1ShAVal").textContent = (state.shA >= 0 ? "+" : "") + state.shA.toFixed(2);
+        document.getElementById("l1ShEVal").textContent = (state.shE >= 0 ? "+" : "") + state.shE.toFixed(2);
+        document.getElementById("l1ShSVal").textContent = (state.shS >= 0 ? "+" : "") + state.shS.toFixed(2);
+        document.getElementById("l1Qa").textContent = qa.toFixed(2);
+        document.getElementById("l1Qe").textContent = qe.toFixed(2);
+        document.getElementById("l1Qt").textContent = qt.toFixed(2);
+        document.getElementById("l1EqVal").textContent = `$${eq.Pstar.toFixed(2)} | ${eq.Qstar.toFixed(2)}`;
+
+        const st = document.getElementById("l1Status");
+        if (state.mode === "4.1") {
+          st.className = "status-banner st-accent";
+          st.innerHTML = `<span>At P_f = $${state.P.toFixed(2)}:</span><span>${qa.toFixed(2)} + ${qe.toFixed(2)} = ${qt.toFixed(2)} fig leaves</span>`;
+        } else {
+          const atEq = Math.abs(state.P - eq.Pstar) < 0.16;
+          if (atEq) {
+            st.className = "status-banner st-green";
+            st.innerHTML = `<span>★ PARETO EFFICIENT</span><span>MRS^A = MRS^E = MRT = $${eq.Pstar.toFixed(2)}</span>`;
+          } else if (state.P > eq.Pstar) {
+            st.className = "status-banner st-amber";
+            st.innerHTML = `<span>Excess Supply (P &gt; P*)</span><span>Drag down to $${eq.Pstar.toFixed(2)}</span>`;
+          } else {
+            st.className = "status-banner st-rose";
+            st.innerHTML = `<span>Excess Demand (P &lt; P*)</span><span>Drag up to $${eq.Pstar.toFixed(2)}</span>`;
+          }
+        }
+      }
+
+      function setMode(m) {
+        state.mode = m;
+        document.getElementById("l1Mode41").classList.toggle("active", m === "4.1");
+        document.getElementById("l1Mode42").classList.toggle("active", m === "4.2");
+        document.getElementById("l1ShSBox").style.display = m === "4.2" ? "block" : "none";
+        document.getElementById("l1Title").textContent = m === "4.1"
+          ? "Figure 4.1: Horizontal Summation of Demand Curves (Fig Leaves)"
+          : "Figure 4.2: Efficient Provision of a Private Good (Market Equilibrium)";
+        if (m === "4.2") {
+          const eq = solveEq();
+          state.P = Number(eq.Pstar.toFixed(2));
+          document.getElementById("l1PSlider").value = state.P;
+        }
+        render();
+      }
+
+      function dragPrice(e) {
+        const p = ptrPos(cv, e), r = cv.getBoundingClientRect();
+        const top = 34, bot = 44, ph = r.height - top - bot;
+        const val = clamp(((top + ph - p.y) / ph) * 9, 0.5, 8.0);
+        state.P = Math.round(val * 4) / 4;
+        document.getElementById("l1PSlider").value = state.P;
+        render();
+      }
+      cv.addEventListener("pointerdown", e => { state.drag = true; cv.setPointerCapture(e.pointerId); dragPrice(e); });
+      cv.addEventListener("pointermove", e => { if (state.drag) dragPrice(e); });
+      cv.addEventListener("pointerup", () => { state.drag = false; });
+
+      document.getElementById("l1Mode41").addEventListener("click", () => { setMode("4.1"); setActiveJump("4.1"); });
+      document.getElementById("l1Mode42").addEventListener("click", () => { setMode("4.2"); setActiveJump("4.2"); });
+      document.getElementById("l1PSlider").addEventListener("input", e => { state.P = Number(e.target.value); render(); });
+      document.getElementById("l1ShASlider").addEventListener("input", e => { state.shA = Number(e.target.value); render(); });
+      document.getElementById("l1ShESlider").addEventListener("input", e => { state.shE = Number(e.target.value); render(); });
+      document.getElementById("l1ShSSlider").addEventListener("input", e => { state.shS = Number(e.target.value); render(); });
+      document.getElementById("l1Reset").addEventListener("click", () => {
+        state.shA = 0; state.shE = 0; state.shS = 0;
+        state.P = state.mode === "4.2" ? 4.0 : 5.0;
+        document.getElementById("l1PSlider").value = state.P;
+        document.getElementById("l1ShASlider").value = 0;
+        document.getElementById("l1ShESlider").value = 0;
+        document.getElementById("l1ShSSlider").value = 0;
+        render();
+      });
+
+      document.getElementById("l1AnimBtn").addEventListener("click", () => {
+        if (state.animId) cancelAnimationFrame(state.animId);
+        const t0 = performance.now(), dur = 1100;
+        function step(now) {
+          const f = Math.min(1, (now - t0) / dur);
+          state.animT = 1 - Math.pow(1 - f, 3);
+          render();
+          if (f < 1) state.animId = requestAnimationFrame(step);
+          else setTimeout(() => { state.animT = null; render(); }, 450);
+        }
+        state.animId = requestAnimationFrame(step);
+      });
+
+      return { render, setMode };
+    })();
+
+    /* =========================================================================
+       4. LAB 2: PUBLIC-GOOD CASE — VERTICAL SUMMATION (FIGS. 4.3 & 4.4)
+       ========================================================================= */
+    const LAB2 = (() => {
+      const cv = document.getElementById("cvLab2");
+      const state = {
+        mode: "4.3", // "4.3" or "4.4"
+        r: 20,
+        shMC: 0,
+        freeRide: false,
+        adamReportPct: 0, // 0..100%
+        drag: false,
+        animT: null,
+        animId: null
+      };
+
+      const pA = r => Math.max(0, 7.6 - 0.08 * r);
+      const pE = r => Math.max(0, 5.6 - 0.08 * r);
+      const pG = r => pA(r) + pE(r);
+      const pG_reported = r => pA(r) * (state.freeRide ? state.adamReportPct / 100 : 1) + pE(r);
+      const mc = r => (4.2 + state.shMC) + 0.04 * r;
+
+      function solveR(demandFn) {
+        let lo = 0, hi = 100;
+        for (let i = 0; i < 40; i++) {
+          const mid = 0.5 * (lo + hi);
+          if (demandFn(mid) > mc(mid)) lo = mid; else hi = mid;
+        }
+        return 0.5 * (lo + hi);
+      }
+
+      function render() {
+        const C = getColors();
+        const { ctx, w, h } = prepCanvas(cv);
+        ctx.fillStyle = C.bg;
+        ctx.fillRect(0, 0, w, h);
+
+        const left = 56, right = 26, top = 26, bot = 36, gap = 28;
+        const pw = w - left - right;
+        const ph = (h - top - bot - gap * 2) / 3;
+        const toX = r => left + (r / 100) * pw;
+
+        const panels = [
+          { title: "A. Adam's WTP (D_r^A)", y0: top, maxP: 10, fn: pA, col: C.accent },
+          { title: "B. Eve's WTP (D_r^E)", y0: top + ph + gap, maxP: 10, fn: pE, col: C.accent2 },
+          { title: "C. Group WTP (D_r^{A+E} = Vertical Sum)", y0: top + (ph + gap) * 2, maxP: 15, fn: pG, col: C.green, isGrp: true }
+        ];
+
+        const rStar = solveR(pG);
+        const rPriv = state.freeRide ? solveR(pG_reported) : rStar;
+
+        panels.forEach(pn => {
+          const toY = p => pn.y0 + ph - (p / pn.maxP) * ph;
+
+          // Grid
+          ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+          for (let r = 20; r <= 100; r += 20) {
+            ctx.beginPath(); ctx.moveTo(toX(r), pn.y0); ctx.lineTo(toX(r), pn.y0 + ph); ctx.stroke();
+          }
+
+          // Axes
+          ctx.strokeStyle = C.axis; ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(left, pn.y0);
+          ctx.lineTo(left, pn.y0 + ph);
+          ctx.lineTo(left + pw, pn.y0 + ph);
+          ctx.stroke();
+
+          // Panel Title
+          ctx.font = "700 11px " + getComputedStyle(document.body).getPropertyValue("--font-sans");
+          ctx.fillStyle = pn.col; ctx.textAlign = "left";
+          ctx.fillText(pn.title, left + 8, pn.y0 + 13);
+
+          // Y ticks
+          ctx.font = "600 9.5px " + getComputedStyle(document.body).getPropertyValue("--font-mono");
+          ctx.fillStyle = C.muted; ctx.textAlign = "right";
+          const stepP = pn.isGrp ? 5 : 4;
+          for (let p = stepP; p <= pn.maxP; p += stepP) {
+            ctx.fillText("$" + p, left - 7, toY(p) + 3.5);
+          }
+
+          // Demand Curve
+          ctx.strokeStyle = pn.col; ctx.lineWidth = 2.6;
+          ctx.beginPath();
+          for (let r = 0; r <= 100; r += 1) {
+            const pv = pn.fn(r);
+            const sx = toX(r), sy = toY(pv);
+            r === 0 ? ctx.moveTo(sx, sy) : ctx.lineTo(sx, sy);
+          }
+          ctx.stroke();
+
+          // Label the Kink at r = 70 in Panel C
+          if (pn.isGrp) {
+            const kx = toX(70), ky = toY(pG(70));
+            ctx.fillStyle = C.amber;
+            ctx.beginPath(); ctx.arc(kx, ky, 4, 0, Math.PI * 2); ctx.fill();
+            drawPill(ctx, kx + 48, ky - 14, "Kink (r=70, Eve=$0)", C.amber, C.pillBg, C.amber);
+
+            // Supply / MC Curve S_r in Fig 4.4 mode
+            if (state.mode === "4.4") {
+              // Free-rider reported demand & Deadweight Loss triangle
+              if (state.freeRide && rPriv < rStar - 0.5) {
+                ctx.save();
+                ctx.strokeStyle = C.rose; ctx.lineWidth = 2; ctx.setLineDash([5, 4]);
+                ctx.beginPath();
+                for (let r = 0; r <= 100; r += 2) {
+                  const sx = toX(r), sy = toY(pG_reported(r));
+                  r === 0 ? ctx.moveTo(sx, sy) : ctx.lineTo(sx, sy);
+                }
+                ctx.stroke();
+                ctx.restore();
+
+                // Shade DWL triangle between rPriv and rStar
+                ctx.fillStyle = C.dwlFill;
+                ctx.beginPath();
+                ctx.moveTo(toX(rPriv), toY(pG(rPriv)));
+                ctx.lineTo(toX(rStar), toY(mc(rStar)));
+                ctx.lineTo(toX(rPriv), toY(mc(rPriv)));
+                ctx.closePath();
+                ctx.fill();
+                drawPill(ctx, toX((rPriv + rStar) / 2), toY((pG(rPriv) + mc(rStar)) / 2) - 10, "DWL (Under-provision)", C.rose, C.pillBg, C.rose);
+              }
+
+              // Supply line S_r
+              ctx.strokeStyle = C.purple; ctx.lineWidth = 2.5;
+              ctx.beginPath();
+              ctx.moveTo(toX(0), toY(clamp(mc(0), 0, pn.maxP)));
+              ctx.lineTo(toX(100), toY(clamp(mc(100), 0, pn.maxP)));
+              ctx.stroke();
+              ctx.fillStyle = C.purple;
+              ctx.font = "700 11px " + getComputedStyle(document.body).getPropertyValue("--font-mono");
+              ctx.textAlign = "right";
+              ctx.fillText("S_r (MC)", toX(98), toY(clamp(mc(98), 0, pn.maxP)) - 7);
+
+              // Samuelson Optimum Marker
+              ctx.fillStyle = C.green; ctx.strokeStyle = C.bg; ctx.lineWidth = 2;
+              ctx.beginPath(); ctx.arc(toX(rStar), toY(mc(rStar)), 5.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            }
+          }
+
+          // Active Vertical Line & Measurement Bar at r
+          const pv = pn.fn(state.r);
+          const sx = toX(state.r), sy = toY(pv);
+
+          if (!pn.isGrp) {
+            ctx.fillStyle = pn.col; ctx.globalAlpha = 0.28;
+            ctx.fillRect(sx - 4, sy, 8, pn.y0 + ph - sy);
+            ctx.globalAlpha = 1;
+          } else {
+            const hE = (pE(state.r) / pn.maxP) * ph;
+            const hA = (pA(state.r) / pn.maxP) * ph;
+            ctx.fillStyle = C.accent2; ctx.globalAlpha = 0.35;
+            ctx.fillRect(sx - 4, pn.y0 + ph - hE, 8, hE);
+            ctx.fillStyle = C.accent;
+            ctx.fillRect(sx - 4, pn.y0 + ph - hE - hA, 8, hA);
+            ctx.globalAlpha = 1;
+          }
+
+          // Horizontal projection to Y-axis
+          ctx.save(); ctx.strokeStyle = pn.col; ctx.lineWidth = 1.2; ctx.setLineDash([4, 3]);
+          ctx.beginPath(); ctx.moveTo(left, sy); ctx.lineTo(sx, sy); ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = pn.col; ctx.strokeStyle = C.bg; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(sx, sy, 4.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          drawPill(ctx, left - 24, sy, "$" + pv.toFixed(1), pn.col, C.pillBg, pn.col);
+        });
+
+        // Unified Vertical Dashed Line across ALL 3 panels
+        const rx = toX(state.r);
+        ctx.save();
+        ctx.strokeStyle = C.amber;
+        ctx.lineWidth = 1.8;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(rx, top); ctx.lineTo(rx, top + ph * 3 + gap * 2); ctx.stroke();
+        ctx.restore();
+
+        // Bottom X-axis ticks & active r pill
+        const botY = top + ph * 3 + gap * 2;
+        ctx.font = "600 10px " + getComputedStyle(document.body).getPropertyValue("--font-mono");
+        ctx.fillStyle = C.muted; ctx.textAlign = "center";
+        for (let r = 0; r <= 100; r += 20) ctx.fillText(r, toX(r), botY + 15);
+        ctx.fillText("r (rockets per year) →", left + pw / 2, botY + 30);
+        drawPill(ctx, rx, botY + 14, "r=" + state.r, C.amber, C.pillBg, C.amber);
+
+        // Vertical Sum Animation Overlay
+        if (state.animT !== null) {
+          const t = state.animT;
+          const pA_pn = panels[0], pB_pn = panels[1], pC_pn = panels[2];
+          const hA_src = (pA(state.r) / pA_pn.maxP) * ph;
+          const hA_dst = (pA(state.r) / pC_pn.maxP) * ph;
+          const hE_src = (pE(state.r) / pB_pn.maxP) * ph;
+          const hE_dst = (pE(state.r) / pC_pn.maxP) * ph;
+
+          const yE_src = pB_pn.y0 + ph - hE_src;
+          const yE_dst = pC_pn.y0 + ph - hE_dst;
+          const yA_src = pA_pn.y0 + ph - hA_src;
+          const yA_dst = pC_pn.y0 + ph - hE_dst - hA_dst;
+
+          ctx.fillStyle = C.accent2;
+          ctx.fillRect(rx - 6, yE_src + (yE_dst - yE_src) * t, 12, hE_src + (hE_dst - hE_src) * t);
+          ctx.fillStyle = C.accent;
+          ctx.fillRect(rx - 6, yA_src + (yA_dst - yA_src) * t, 12, hA_src + (hA_dst - hA_src) * t);
+        }
+
+        // Update DOM Readouts
+        const va = pA(state.r), ve = pE(state.r), vt = va + ve, vmc = mc(state.r), net = vt - vmc;
+        document.getElementById("l2RVal").textContent = state.r + " rockets";
+        document.getElementById("l2McShVal").textContent = (state.shMC >= 0 ? "+$" : "-$") + Math.abs(state.shMC).toFixed(2);
+        document.getElementById("l2Pa").textContent = "$" + va.toFixed(2);
+        document.getElementById("l2Pe").textContent = "$" + ve.toFixed(2);
+        document.getElementById("l2Pt").textContent = "$" + vt.toFixed(2);
+        document.getElementById("l2Mc").textContent = "$" + vmc.toFixed(2);
+
+        const st = document.getElementById("l2Status");
+        if (state.freeRide && state.mode === "4.4") {
+          st.className = "status-banner st-rose";
+          st.innerHTML = `<span>Free-Rider Under-Provision!</span><span>r_private = ${rPriv.toFixed(0)} &lt; r* = ${rStar.toFixed(0)}</span>`;
+        } else if (Math.abs(net) < 0.25) {
+          st.className = "status-banner st-green";
+          st.innerHTML = `<span>★ SAMUELSON OPTIMUM (r* = ${rStar.toFixed(0)})</span><span>WTP = MC ($${vmc.toFixed(2)})</span>`;
+        } else if (net > 0) {
+          st.className = "status-banner st-green";
+          st.innerHTML = `<span>YES, Acquire Rocket #${state.r}</span><span>Net Gain: +$${net.toFixed(2)}</span>`;
+        } else {
+          st.className = "status-banner st-rose";
+          st.innerHTML = `<span>NO, Do Not Acquire #${state.r}</span><span>Net Loss: -$${Math.abs(net).toFixed(2)}</span>`;
+        }
+      }
+
+      function setMode(m) {
+        state.mode = m;
+        document.getElementById("l2Mode43").classList.toggle("active", m === "4.3");
+        document.getElementById("l2Mode44").classList.toggle("active", m === "4.4");
+        document.getElementById("l2FreeRiderWrap").style.display = m === "4.4" ? "block" : "none";
+        document.getElementById("l2Title").textContent = m === "4.3"
+          ? "Figure 4.3: Vertical Summation of Demand Curves (Fireworks)"
+          : "Figure 4.4: Efficient Provision of a Public Good (Samuelson Condition)";
+        if (m === "4.4") {
+          state.r = Math.round(solveR(pG));
+          document.getElementById("l2RSlider").value = state.r;
+        }
+        render();
+      }
+
+      function dragR(e) {
+        const p = ptrPos(cv, e), r = cv.getBoundingClientRect();
+        const left = 56, right = 26, pw = r.width - left - right;
+        state.r = Math.round(clamp(((p.x - left) / pw) * 100, 0, 95));
+        document.getElementById("l2RSlider").value = state.r;
+        render();
+      }
+      cv.addEventListener("pointerdown", e => { state.drag = true; cv.setPointerCapture(e.pointerId); dragR(e); });
+      cv.addEventListener("pointermove", e => { if (state.drag) dragR(e); });
+      cv.addEventListener("pointerup", () => { state.drag = false; });
+
+      document.getElementById("l2Mode43").addEventListener("click", () => { setMode("4.3"); setActiveJump("4.3"); });
+      document.getElementById("l2Mode44").addEventListener("click", () => { setMode("4.4"); setActiveJump("4.4"); });
+      document.getElementById("l2RSlider").addEventListener("input", e => { state.r = Number(e.target.value); render(); });
+      document.getElementById("l2McShSlider").addEventListener("input", e => { state.shMC = Number(e.target.value); render(); });
+
+      document.getElementById("l2Ex20Low").addEventListener("click", () => {
+        state.r = 20; state.shMC = 0; state.freeRide = false;
+        document.getElementById("l2RSlider").value = 20;
+        document.getElementById("l2McShSlider").value = 0;
+        document.getElementById("l2FreeRideToggle").checked = false;
+        document.getElementById("l2FrSliderBox").style.display = "none";
+        setMode("4.4"); state.r = 20; document.getElementById("l2RSlider").value = 20; render();
+      });
+      document.getElementById("l2Ex20High").addEventListener("click", () => {
+        state.r = 20; state.shMC = 6.0; state.freeRide = false;
+        document.getElementById("l2RSlider").value = 20;
+        document.getElementById("l2McShSlider").value = 6.0;
+        document.getElementById("l2FreeRideToggle").checked = false;
+        document.getElementById("l2FrSliderBox").style.display = "none";
+        setMode("4.4"); state.r = 20; document.getElementById("l2RSlider").value = 20; render();
+      });
+      document.getElementById("l2Ex45").addEventListener("click", () => {
+        state.shMC = 0; state.freeRide = false; state.r = 45;
+        document.getElementById("l2McShSlider").value = 0;
+        document.getElementById("l2RSlider").value = 45;
+        document.getElementById("l2FreeRideToggle").checked = false;
+        document.getElementById("l2FrSliderBox").style.display = "none";
+        setMode("4.4");
+      });
+      document.getElementById("l2Reset").addEventListener("click", () => {
+        state.shMC = 0; state.freeRide = false; state.r = state.mode === "4.4" ? 45 : 20;
+        document.getElementById("l2McShSlider").value = 0;
+        document.getElementById("l2RSlider").value = state.r;
+        document.getElementById("l2FreeRideToggle").checked = false;
+        document.getElementById("l2FrSliderBox").style.display = "none";
+        render();
+      });
+
+      document.getElementById("l2FreeRideToggle").addEventListener("change", e => {
+        state.freeRide = e.target.checked;
+        document.getElementById("l2FrSliderBox").style.display = state.freeRide ? "block" : "none";
+        render();
+      });
+      document.getElementById("l2FrSlider").addEventListener("input", e => {
+        state.adamReportPct = Number(e.target.value);
+        document.getElementById("l2FrPctVal").textContent = state.adamReportPct === 0 ? "0% (Full Free Ride)" : `${state.adamReportPct}% Reported`;
+        render();
+      });
+
+      document.getElementById("l2AnimBtn").addEventListener("click", () => {
+        if (state.animId) cancelAnimationFrame(state.animId);
+        const t0 = performance.now(), dur = 1100;
+        function step(now) {
+          const f = Math.min(1, (now - t0) / dur);
+          state.animT = 1 - Math.pow(1 - f, 3);
+          render();
+          if (f < 1) state.animId = requestAnimationFrame(step);
+          else setTimeout(() => { state.animT = null; render(); }, 450);
+        }
+        state.animId = requestAnimationFrame(step);
+      });
+
+      return { render, setMode };
+    })();
+
+    /* =========================================================================
+       5. LAB 3: INTERACTIVE 2×2 GOODS CLASSIFIER MATRIX
+       ========================================================================= */
+    const LAB3 = (() => {
+      const toggles = { ezpass: false, gpsOpen: true, jammer: false, bkash: false };
+      let selectedId = "cpp";
+
+      function getGoods() {
+        return [
+          {
+            id: "defense", name: "National Defense", quad: "public",
+            desc: "Classic pure public good: protecting one citizen does not reduce protection for others (non-rival), and you cannot exclude non-payers (non-excludable).",
+            pp: "Public Provision + Public Production (government funded and operated)."
+          },
+          {
+            id: "cpp", name: "Cyclone Preparedness (CPP, BD)", quad: "public",
+            desc: "Bangladesh's 76,000 coastal volunteers sounding cyclone sirens: one more household hearing the alert costs zero extra (non-rival) and cannot be blocked (non-excludable).",
+            pp: "Public Provision (Bangladesh Govt + Red Crescent Society)."
+          },
+          {
+            id: "honesty", name: "Honesty / LA Hygiene Ratings", quad: "public",
+            desc: "Publicly posted restaurant hygiene grades ('A', 'B', 'C') and commercial honesty lower transaction costs for everyone simultaneously without rivalry or exclusion.",
+            pp: "Publicly mandated information disclosure."
+          },
+          {
+            id: "streets", name: "Downtown Rush-Hour Streets", quad: toggles.ezpass ? "private" : "common",
+            desc: toggles.ezpass
+              ? "With E-ZPass / Melbourne CityLink transponders & congestion pricing, drivers can now be charged per entry—making congested streets EXCLUDABLE and RIVAL!"
+              : "Without tolling tech, it is infeasible to exclude drivers (non-excludable), yet every extra car slows everyone else down (rival).",
+            pp: "Public Provision; technology shifts excludability."
+          },
+          {
+            id: "gps", name: "GPS Satellite Signal", quad: toggles.gpsOpen ? "public" : "club",
+            desc: toggles.gpsOpen
+              ? "Post-2000 (after ending Selective Availability): full-accuracy GPS is non-rival (MC = 0) and freely open to civilians (non-excludable)."
+              : "Pre-2000 Selective Availability: the US military degraded civilian accuracy and encrypted precise signals—making a non-rival good artificially excludable.",
+            pp: "Public Provision (US Govt); policy shifted excludability."
+          },
+          {
+            id: "lighthouse", name: "Lighthouse Beacon", quad: toggles.jammer ? "club" : "public",
+            desc: toggles.jammer
+              ? "With a jamming device requiring a paid receiver, ships can be excluded from the signal—shifting the lighthouse from a pure public good to an impure (club) good."
+              : "All passing ships benefit simultaneously (non-rival) and none can be stopped from seeing the beam (non-excludable).",
+            pp: "Historically even provided privately in some UK ports (Coase, 1974)."
+          },
+          {
+            id: "npsb", name: "BD Interbank Network (NPSB)", quad: toggles.bkash ? "public" : "club",
+            desc: toggles.bkash
+              ? "With bKash / Rocket MFS & Bangladesh Bank guidelines, anyone with a basic phone & NID gains access—shifting financial infrastructure toward broad non-excludability."
+              : "Initially restricted to banked customers only—effectively excluding the unbanked population (excludable, non-rival up to capacity).",
+            pp: "Hybrid public regulatory infrastructure + private MFS production."
+          },
+          {
+            id: "pizza", name: "Pizza", quad: "private",
+            desc: "If you eat a slice, I cannot eat it (rival), and the seller easily refuses service without payment (excludable).",
+            pp: "Private Provision + Private Production."
+          },
+          {
+            id: "water", name: "Post-Cyclone Bottled Water", quad: "private",
+            desc: "Contrasted with CPP warnings in the same disaster: each bottle can only be drunk by one person (rival) and vendors charge market prices (excludable).",
+            pp: "Private Provision (though governments often provide emergency water as a publicly provided private good)."
+          }
+        ];
+      }
+
+      function render() {
+        const goods = getGoods();
+        ["private", "common", "club", "public"].forEach(q => {
+          document.getElementById("chips-" + q).innerHTML = "";
+          document.getElementById("q-" + q).classList.remove("highlighted");
+        });
+
+        let selItem = goods[0];
+        goods.forEach(g => {
+          const btn = document.createElement("button");
+          btn.className = "good-chip" + (g.id === selectedId ? " selected" : "");
+          btn.textContent = g.name;
+          btn.addEventListener("click", () => { selectedId = g.id; render(); });
+          document.getElementById("chips-" + g.quad).appendChild(btn);
+          if (g.id === selectedId) selItem = g;
+        });
+
+        document.getElementById("q-" + selItem.quad).classList.add("highlighted");
+        const quadNames = {
+          private: "Pure Private Good (Rival + Excludable)",
+          common: "Common-Pool Resource (Rival + Non-Excludable)",
+          club: "Club / Impure Public Good (Non-Rival + Excludable)",
+          public: "Pure Public Good (Non-Rival + Non-Excludable)"
+        };
+        document.getElementById("m3Detail").innerHTML = `
+          <h4>${selItem.name}</h4>
+          <ul>
+            <li><strong>Classification:</strong> ${quadNames[selItem.quad]}</li>
+            <li><strong>Why:</strong> ${selItem.desc}</li>
+            <li><strong>Provision vs. Production:</strong> ${selItem.pp}</li>
+          </ul>
+        `;
+      }
+
+      document.getElementById("tgEzpass").addEventListener("change", e => { toggles.ezpass = e.target.checked; selectedId = "streets"; render(); });
+      document.getElementById("tgGps").addEventListener("change", e => { toggles.gpsOpen = e.target.checked; selectedId = "gps"; render(); });
+      document.getElementById("tgJammer").addEventListener("change", e => { toggles.jammer = e.target.checked; selectedId = "lighthouse"; render(); });
+      document.getElementById("tgBkash").addEventListener("change", e => { toggles.bkash = e.target.checked; selectedId = "npsb"; render(); });
+
+      return { render };
+    })();
+
+    /* =========================================================================
+       6. QUICK-JUMP NAVIGATION & INITIAL BOOT
+       ========================================================================= */
+    function setActiveJump(key) {
+      document.querySelectorAll(".jump-pill").forEach(p => p.classList.toggle("active", p.dataset.jump === key));
+    }
+
+    document.querySelectorAll(".jump-pill").forEach(pill => {
+      pill.addEventListener("click", () => {
+        const k = pill.dataset.jump;
+        setActiveJump(k);
+        if (k === "4.1" || k === "4.2") {
+          LAB1.setMode(k);
+          document.getElementById("sec-lab1").scrollIntoView({ behavior: "smooth" });
+        } else if (k === "4.3" || k === "4.4") {
+          LAB2.setMode(k);
+          document.getElementById("sec-lab2").scrollIntoView({ behavior: "smooth" });
+        } else {
+          document.getElementById("sec-lab3").scrollIntoView({ behavior: "smooth" });
+        }
+      });
+    });
+
+    window.addEventListener("resize", () => { LAB1.render(); LAB2.render(); });
+
+    // Initial boot
+    try { applyTheme(localStorage.getItem("pf_theme") || "dark"); } catch (e) { applyTheme("dark"); }
+    LAB3.render();
+  </script>
+</body>
+</html>

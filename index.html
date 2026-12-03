@@ -1,0 +1,1710 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Figuring out PF — Interactive Public Finance Graphing Lab</title>
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS: MATTE SLATE DARK (DEFAULT) & WARM PAPER LIGHT MODE
+       Shared localStorage key: `pf_theme`
+       ========================================================================= */
+    :root {
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --radius-xl: 18px;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 7px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f172a;
+      --bg-subtle: #141f35;
+      --surface: #1e293b;
+      --surface-elev: #263449;
+      --surface-hover: #2d3e57;
+      --border: #334155;
+      --border-strong: #475569;
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --credit-color: rgba(148, 163, 184, 0.5);
+
+      --teal: #14b8a6;
+      --teal-soft: #2dd4bf;
+      --teal-bg: rgba(20, 184, 166, 0.13);
+      --teal-border: rgba(20, 184, 166, 0.38);
+
+      --sky: #38bdf8;
+      --sky-bg: rgba(56, 189, 248, 0.12);
+      --sky-border: rgba(56, 189, 248, 0.35);
+
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.13);
+      --amber-border: rgba(245, 158, 11, 0.38);
+
+      --slate-bg: rgba(148, 163, 184, 0.1);
+      --slate-border: rgba(148, 163, 184, 0.24);
+
+      --svg-bg: #0b1222;
+      --grid-line: rgba(148, 163, 184, 0.12);
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      --modal-backdrop: rgba(8, 13, 25, 0.72);
+    }
+
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --bg-subtle: #f1f5f9;
+      --surface: #ffffff;
+      --surface-elev: #f8fafc;
+      --surface-hover: #edf2f7;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --credit-color: rgba(71, 85, 105, 0.52);
+
+      --teal: #0d9488;
+      --teal-soft: #0f766e;
+      --teal-bg: rgba(13, 148, 136, 0.09);
+      --teal-border: rgba(13, 148, 136, 0.3);
+
+      --sky: #0284c7;
+      --sky-bg: rgba(2, 132, 199, 0.09);
+      --sky-border: rgba(2, 132, 199, 0.28);
+
+      --amber: #d97706;
+      --amber-bg: rgba(217, 119, 6, 0.09);
+      --amber-border: rgba(217, 119, 6, 0.3);
+
+      --slate-bg: rgba(71, 85, 105, 0.07);
+      --slate-border: rgba(71, 85, 105, 0.2);
+
+      --svg-bg: #fbfcfd;
+      --grid-line: rgba(71, 85, 105, 0.1);
+      --shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
+      --modal-backdrop: rgba(15, 23, 42, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      color: var(--text-primary);
+      line-height: 1.55;
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 240ms var(--ease), color 240ms var(--ease);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 2px solid var(--teal);
+      outline-offset: 2px;
+    }
+
+    /* =========================================================================
+       TOP NAVIGATION BAR & LIGHTHOUSE BEAM EASTER EGG
+       ========================================================================= */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .navbar-beam {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(90deg, transparent 0%, rgba(245, 158, 11, 0.26) 50%, transparent 100%);
+      transform: translateX(-100%);
+      opacity: 0;
+    }
+
+    .navbar.beam-sweep .navbar-beam {
+      opacity: 1;
+      animation: beamSweep 1.5s var(--ease) forwards;
+    }
+
+    @keyframes beamSweep {
+      0% { transform: translateX(-100%); opacity: 0.95; }
+      100% { transform: translateX(100%); opacity: 0; }
+    }
+
+    .navbar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      text-decoration: none;
+      color: var(--text-primary);
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--teal-bg);
+      border: 1px solid var(--teal-border);
+      color: var(--teal-soft);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 1.02rem;
+      letter-spacing: -0.02em;
+      display: block;
+      line-height: 1.15;
+    }
+
+    .brand-sub {
+      font-size: 0.71rem;
+      color: var(--text-muted);
+      display: none;
+    }
+
+    @media (min-width: 640px) {
+      .brand-sub { display: block; }
+    }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .nav-btn {
+      height: 34px;
+      padding: 0 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.76rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 150ms var(--ease);
+    }
+
+    .nav-btn:hover {
+      background: var(--surface-hover);
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+    }
+
+    .nav-btn.amber-active {
+      background: var(--amber-bg);
+      border-color: var(--amber-border);
+      color: var(--amber);
+    }
+
+    .repo-pill {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--sky);
+      background: var(--sky-bg);
+      border-color: var(--sky-border);
+    }
+
+    @media (max-width: 520px) {
+      .repo-pill span { display: none; }
+    }
+
+    /* =========================================================================
+       MAIN CONTAINER & HERO SECTION
+       ========================================================================= */
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 26px 20px 56px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: minmax(0, 1.12fr) minmax(300px, 1fr);
+      gap: 28px;
+      align-items: center;
+      padding: 32px;
+      background: linear-gradient(160deg, var(--surface) 0%, var(--bg-subtle) 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow);
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 880px) {
+      .hero { grid-template-columns: 1fr; padding: 22px 18px; gap: 22px; }
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--teal-bg);
+      border: 1px solid var(--teal-border);
+      color: var(--teal-soft);
+      font-family: var(--font-mono);
+      font-size: 0.73rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-bottom: 14px;
+      transition: transform 160ms var(--ease), background-color 160ms var(--ease);
+    }
+
+    .hero-badge:hover {
+      transform: translateY(-1px);
+      background: rgba(20, 184, 166, 0.2);
+    }
+
+    .hero-badge .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--teal);
+    }
+
+    .hero h1 {
+      font-size: clamp(2.05rem, 4vw, 2.85rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      margin-bottom: 12px;
+    }
+
+    .hero-desc {
+      font-size: 0.96rem;
+      color: var(--text-secondary);
+      max-width: 54ch;
+      margin-bottom: 22px;
+    }
+
+    .hero-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .btn-primary, .btn-secondary {
+      height: 40px;
+      padding: 0 16px;
+      border-radius: var(--radius-md);
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 160ms var(--ease);
+    }
+
+    .btn-primary {
+      background: var(--teal);
+      color: #06211e;
+      border: 1px solid var(--teal);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-hover);
+      border-color: var(--teal-border);
+    }
+
+    /* Interactive Hero Edgeworth Box Card */
+    .hero-preview {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+    }
+
+    .preview-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 9px;
+      font-family: var(--font-mono);
+      font-size: 0.71rem;
+    }
+
+    .preview-title {
+      color: var(--text-muted);
+      font-weight: 600;
+      letter-spacing: 0.04em;
+    }
+
+    .preview-status {
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-weight: 700;
+      background: var(--amber-bg);
+      color: var(--amber);
+      border: 1px solid var(--amber-border);
+      transition: all 180ms var(--ease);
+    }
+
+    .preview-status.efficient {
+      background: var(--teal-bg);
+      color: var(--teal-soft);
+      border-color: var(--teal-border);
+    }
+
+    #heroEdgeworthSvg {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: var(--svg-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .preview-telemetry {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .tele-item {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 6px 8px;
+      text-align: center;
+    }
+
+    .tele-k {
+      font-size: 0.67rem;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .tele-v {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .c-teal { color: var(--teal-soft); }
+    .c-sky { color: var(--sky); }
+    .c-amber { color: var(--amber); }
+
+    /* =========================================================================
+       STATS BAR
+       ========================================================================= */
+    .stats-bar {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 26px;
+    }
+
+    @media (max-width: 740px) {
+      .stats-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-num {
+      font-family: var(--font-mono);
+      font-size: 1.35rem;
+      font-weight: 800;
+      line-height: 1.15;
+    }
+
+    .stat-lbl {
+      font-size: 0.77rem;
+      color: var(--text-secondary);
+    }
+
+    /* =========================================================================
+       MASTER TABLE OF CONTENTS: SEARCH, FILTERS & CARDS
+       ========================================================================= */
+    .toc-section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .toc-section-head h2 {
+      font-size: 1.28rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .toc-section-head p {
+      font-size: 0.83rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .toc-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1 1 280px;
+      max-width: 440px;
+    }
+
+    .search-wrap svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 40px;
+      padding: 0 14px 0 38px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      transition: border-color 150ms ease;
+    }
+
+    .search-input:focus { border-color: var(--teal); }
+
+    .filter-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .filter-pill {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.79rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 150ms var(--ease);
+    }
+
+    .filter-pill:hover {
+      background: var(--surface-hover);
+      color: var(--text-primary);
+    }
+
+    .filter-pill.active {
+      background: var(--teal-bg);
+      color: var(--teal-soft);
+      border-color: var(--teal-border);
+    }
+
+    .toc-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    @media (max-width: 860px) {
+      .toc-grid { grid-template-columns: 1fr; }
+    }
+
+    .module-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      transition: transform 180ms var(--ease), border-color 180ms var(--ease), box-shadow 180ms var(--ease);
+    }
+
+    .module-card.is-lab:hover {
+      transform: translateY(-2px);
+      border-color: var(--teal-border);
+      box-shadow: var(--shadow);
+    }
+
+    .module-card.is-conceptual {
+      background: var(--bg-subtle);
+      border-style: dashed;
+    }
+
+    .module-card.hidden { display: none; }
+
+    /* Easter Egg #2: Pareto Pulse */
+    .module-card.pareto-pulse {
+      animation: paretoPulse 1.15s var(--ease) 2;
+    }
+
+    @keyframes paretoPulse {
+      0%, 100% { border-color: var(--border); box-shadow: none; }
+      50% { border-color: var(--teal); box-shadow: 0 0 0 3px var(--teal-bg); }
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .mod-num {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--sky-bg);
+      color: var(--sky);
+      border: 1px solid var(--sky-border);
+    }
+
+    .is-conceptual .mod-num {
+      background: var(--slate-bg);
+      color: var(--text-secondary);
+      border-color: var(--slate-border);
+    }
+
+    .mod-badge {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--teal-bg);
+      color: var(--teal-soft);
+      border: 1px solid var(--teal-border);
+    }
+
+    .is-conceptual .mod-badge {
+      background: var(--slate-bg);
+      color: var(--text-secondary);
+      border-color: var(--slate-border);
+    }
+
+    .card-title-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 8px;
+    }
+
+    .card-title-row h3 {
+      font-size: 1.02rem;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .accordion-toggle {
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform 200ms var(--ease), background-color 150ms ease;
+    }
+
+    .accordion-toggle:hover {
+      background: var(--surface-hover);
+      color: var(--text-primary);
+    }
+
+    .module-card.expanded .accordion-toggle svg {
+      transform: rotate(180deg);
+    }
+
+    .accordion-toggle svg {
+      transition: transform 200ms var(--ease);
+    }
+
+    .conceptual-note {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      margin-top: 6px;
+      line-height: 1.5;
+    }
+
+    /* Smooth Accordion Container */
+    .toc-body {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 220ms var(--ease);
+    }
+
+    .module-card.expanded .toc-body {
+      grid-template-rows: 1fr;
+    }
+
+    .toc-body-inner {
+      overflow: hidden;
+    }
+
+    .fig-list {
+      list-style: none;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .fig-list li {
+      padding-left: 14px;
+      position: relative;
+      line-height: 1.4;
+    }
+
+    .fig-list li::before {
+      content: "▸";
+      position: absolute;
+      left: 0;
+      color: var(--teal);
+      font-weight: 700;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-launch {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      background: var(--teal);
+      color: #05201d;
+      font-size: 0.79rem;
+      font-weight: 700;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: filter 150ms ease, transform 150ms var(--ease);
+    }
+
+    .btn-launch:hover {
+      filter: brightness(1.08);
+      transform: translateX(2px);
+    }
+
+    .btn-preview {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 0.77rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 150ms ease;
+    }
+
+    .btn-preview:hover {
+      background: var(--surface-hover);
+      border-color: var(--sky-border);
+      color: var(--sky);
+    }
+
+    .no-graph-foot {
+      font-size: 0.77rem;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 36px 20px;
+      background: var(--surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      color: var(--text-secondary);
+      font-size: 0.88rem;
+      display: none;
+    }
+
+    /* =========================================================================
+       DISCREET FOOTER CREDIT
+       ========================================================================= */
+    .page-footer {
+      margin-top: 36px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .credit-mark {
+      font-size: 0.72rem;
+      letter-spacing: 0.03em;
+      color: var(--credit-color);
+      user-select: none;
+      cursor: default;
+      transition: color 150ms ease;
+    }
+
+    .credit-mark:hover { color: var(--text-secondary); }
+
+    /* =========================================================================
+       MODALS (PREVIEW FIGURES & GITHUB PAGES DEPLOYMENT CHECKLIST)
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: var(--modal-backdrop);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+      animation: fadeIn 180ms var(--ease);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-dialog {
+      width: 100%;
+      max-width: 560px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-xl);
+      padding: 22px 24px 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .modal-head h3 {
+      font-size: 1.08rem;
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .modal-close {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      font-size: 1rem;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .modal-close:hover {
+      background: var(--surface-hover);
+      color: var(--text-primary);
+    }
+
+    .modal-file-tag {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--sky);
+      background: var(--sky-bg);
+      border: 1px solid var(--sky-border);
+      padding: 3px 9px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+    }
+
+    .modal-footer-bar {
+      margin-top: 18px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .deploy-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .deploy-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 11px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+    }
+
+    .copy-btn {
+      padding: 4px 9px;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.71rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--teal);
+      color: var(--teal-soft);
+    }
+
+    /* =========================================================================
+       TOAST NOTIFICATIONS
+       ========================================================================= */
+    .toast-stack {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-width: 380px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: var(--surface-elev);
+      color: var(--text-primary);
+      border: 1px solid var(--teal-border);
+      border-left: 3px solid var(--teal);
+      border-radius: var(--radius-md);
+      padding: 11px 14px;
+      font-size: 0.81rem;
+      box-shadow: var(--shadow);
+      animation: toastSlide 220ms var(--ease);
+    }
+
+    @keyframes toastSlide {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <!-- =========================================================================
+       TOP NAVIGATION BAR
+       ========================================================================= -->
+  <header class="navbar" id="navbar">
+    <div class="navbar-beam" aria-hidden="true"></div>
+    <div class="navbar-inner">
+      <a href="index.html" class="brand" aria-label="Figuring out PF Home">
+        <span class="brand-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3"/>
+            <path d="M3 21 Q 12 13 21 3"/>
+            <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+          </svg>
+        </span>
+        <span>
+          <span class="brand-title">Figuring out PF</span>
+          <span class="brand-sub">Interactive Analytical Graph Lab</span>
+        </span>
+      </a>
+
+      <div class="nav-actions">
+        <!-- Easter Egg #3: Minimalist Lighthouse SVG -->
+        <button class="nav-btn" id="lighthouseBtn" title="Pure Public Good: Lighthouse" aria-label="Lighthouse Easter Egg">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21h6"/><path d="M10 21l1-11h2l1 11"/><path d="M9.5 10h5"/><path d="M10 6h4v4h-4z"/><path d="M12 3l2.5 3h-5L12 3z"/>
+          </svg>
+        </button>
+
+        <!-- Persistent Eye-Comfort Theme Toggle -->
+        <button class="nav-btn" id="themeToggle" aria-label="Toggle Dark and Light Mode">
+          <span id="themeIcon">☀</span>
+          <span id="themeLabel">Light</span>
+        </button>
+
+        <!-- Repo Files Indicator Pill -->
+        <button class="nav-btn repo-pill" id="repoFilesBtn" title="View GitHub Pages Deployment Checklist">
+          <span>Repo Files:</span> 7 HTML
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- =======================================================================
+         HERO SECTION
+         ======================================================================= -->
+    <section class="hero">
+      <div>
+        <!-- Easter Egg #1: Invisible Hand Badge -->
+        <button class="hero-badge" id="invisibleHandBadge" title="Click or press Shift+I for Invisible Hand">
+          <span class="pulse-dot"></span>
+          <span>Interactive Analytical Graph Lab • Shift+I</span>
+        </button>
+
+        <h1>Figuring out PF</h1>
+        <p class="hero-desc">
+          A focused, interactive lab dedicated strictly to the analytical models and economic diagrams of Public Finance (Rosen &amp; Gayer, 10th ed. + Course Lectures)—zero clutter, zero raw descriptive data tables.
+        </p>
+
+        <div class="hero-cta-row">
+          <a href="#toc" class="btn-primary">Explore Modules ↓</a>
+          <button class="btn-secondary" id="toggleExpandAll">Expand All TOC</button>
+        </div>
+      </div>
+
+      <!-- Cursor-Reactive Edgeworth Box Preview -->
+      <div class="hero-preview">
+        <div class="preview-header">
+          <span class="preview-title">LIVE PREVIEW • EDGEWORTH BOX</span>
+          <span class="preview-status" id="heroStatus">Off Contract Curve</span>
+        </div>
+
+        <svg id="heroEdgeworthSvg" viewBox="0 0 380 230" aria-label="Interactive Edgeworth Box preview">
+          <!-- Subtle Grid -->
+          <g stroke="var(--grid-line)" stroke-width="1">
+            <line x1="95" y1="20" x2="95" y2="206"/><line x1="190" y1="20" x2="190" y2="206"/><line x1="285" y1="20" x2="285" y2="206"/>
+            <line x1="28" y1="66" x2="352" y2="66"/><line x1="28" y1="113" x2="352" y2="113"/><line x1="28" y1="160" x2="352" y2="160"/>
+          </g>
+          <!-- Box Frame -->
+          <rect x="28" y="20" width="324" height="186" fill="none" stroke="var(--border-strong)" stroke-width="1.6" rx="3"/>
+          <!-- Contract Curve -->
+          <path id="heroCC" d="" fill="none" stroke="var(--teal)" stroke-width="2" stroke-dasharray="5 4" opacity="0.8"/>
+          <!-- Dynamic Indifference Curves -->
+          <path id="heroICAdam" d="" fill="none" stroke="var(--sky)" stroke-width="2.3" stroke-linecap="round"/>
+          <path id="heroICEve" d="" fill="none" stroke="var(--amber)" stroke-width="2.3" stroke-linecap="round"/>
+          <!-- Common Tangent Line (visible near Contract Curve) -->
+          <line id="heroTangent" x1="0" y1="0" x2="0" y2="0" stroke="var(--teal)" stroke-width="1.5" stroke-dasharray="3 3" opacity="0"/>
+          <!-- Live Allocation Dot -->
+          <circle id="heroHalo" cx="145" cy="86" r="12" fill="var(--amber)" opacity="0.22"/>
+          <circle id="heroDot" cx="145" cy="86" r="5.5" fill="var(--amber)" stroke="var(--svg-bg)" stroke-width="2"/>
+          <!-- Origin Labels -->
+          <text x="34" y="198" fill="var(--sky)" font-family="var(--font-mono)" font-size="10" font-weight="700">O (Adam)</text>
+          <text x="346" y="34" fill="var(--amber)" font-family="var(--font-mono)" font-size="10" font-weight="700" text-anchor="end">O' (Eve)</text>
+          <text x="190" y="222" fill="var(--text-muted)" font-family="var(--font-mono)" font-size="9.5" text-anchor="middle">Hover inside box • Press Shift+I for Invisible Hand</text>
+        </svg>
+
+        <div class="preview-telemetry">
+          <div class="tele-item">
+            <span class="tele-k">MRS_Adam</span>
+            <span class="tele-v c-sky" id="heroMrsA">2.24</span>
+          </div>
+          <div class="tele-item">
+            <span class="tele-k">MRS_Eve</span>
+            <span class="tele-v c-amber" id="heroMrsE">0.44</span>
+          </div>
+          <div class="tele-item">
+            <span class="tele-k">Allocation (a, f)</span>
+            <span class="tele-v c-teal" id="heroCoord">(36, 65)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         STATS BAR
+         ======================================================================= -->
+    <section class="stats-bar" aria-label="Course Lab Overview">
+      <div class="stat-box">
+        <span class="stat-num">10</span>
+        <span class="stat-lbl">Course Modules</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-num c-teal">6</span>
+        <span class="stat-lbl">Interactive Graph Labs</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-num c-sky">4</span>
+        <span class="stat-lbl">Conceptual Chapters (No Graphs)</span>
+      </div>
+      <div class="stat-box">
+        <span class="stat-num c-amber">35+</span>
+        <span class="stat-lbl">Analytical Figures</span>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         MASTER TABLE OF CONTENTS
+         ======================================================================= -->
+    <section id="toc">
+      <div class="toc-section-head">
+        <div>
+          <h2>Master Table of Contents</h2>
+          <p>Launch any dedicated chapter lab directly, or preview its included figures first.</p>
+        </div>
+      </div>
+
+      <div class="toc-toolbar">
+        <div class="search-wrap">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input type="text" id="tocSearch" class="search-input" placeholder="Search chapters, models, or figures (e.g., Edgeworth, Pigouvian, Lorenz)..." aria-label="Search modules and figures" />
+        </div>
+
+        <div class="filter-pills" role="tablist" aria-label="Filter modules">
+          <button class="filter-pill active" data-filter="all">All (10)</button>
+          <button class="filter-pill" data-filter="lab">Interactive Graph Labs (6)</button>
+          <button class="filter-pill" data-filter="conceptual">No Graphs / Conceptual (4)</button>
+        </div>
+      </div>
+
+      <div class="toc-grid" id="tocGrid">
+        <div class="empty-state" id="emptyState">No modules or figures match your search. Try a different keyword.</div>
+      </div>
+    </section>
+
+    <!-- Discreet Page Footer Credit -->
+    <footer class="page-footer">
+      <span class="credit-mark" id="mainCredit">made by Nazmus Sakib-enes-ns</span>
+    </footer>
+  </main>
+
+  <!-- =========================================================================
+       MODAL 1: PREVIEW FIGURES MODAL
+       ========================================================================= -->
+  <div class="modal-backdrop" id="previewModal" role="dialog" aria-modal="true" aria-labelledby="previewModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h3 id="previewModalTitle">Chapter Figures</h3>
+        <button class="modal-close" data-close-modal="previewModal" aria-label="Close modal">×</button>
+      </div>
+      <span class="modal-file-tag" id="previewModalFile">ch2-positive-analysis.html</span>
+      <ul class="fig-list" id="previewModalList" style="margin-top:4px; padding-top:8px;"></ul>
+      <div class="modal-footer-bar">
+        <span class="credit-mark">made by Nazmus Sakib-enes-ns</span>
+        <a href="#" class="btn-launch" id="previewModalLaunch">Launch Lab →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       MODAL 2: GITHUB PAGES DEPLOYMENT CHECKLIST (EASTER EGG #4)
+       ========================================================================= -->
+  <div class="modal-backdrop" id="deployModal" role="dialog" aria-modal="true" aria-labelledby="deployModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <h3 id="deployModalTitle">GitHub Pages Deployment Checklist</h3>
+        <button class="modal-close" data-close-modal="deployModal" aria-label="Close modal">×</button>
+      </div>
+      <p style="font-size:0.82rem; color:var(--text-secondary);">
+        Place all 7 self-contained HTML files in the same root folder of your GitHub repository and enable GitHub Pages. All links and theme preferences (`pf_theme`) sync automatically.
+      </p>
+      <ul class="deploy-list" id="deployList"></ul>
+      <div class="modal-footer-bar">
+        <span class="credit-mark">made by Nazmus Sakib-enes-ns</span>
+        <button class="btn-preview" data-close-modal="deployModal">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script>
+    /* =========================================================================
+       1. PERSISTENT EYE-COMFORT THEME (`pf_theme`)
+       ========================================================================= */
+    const themeToggle = document.getElementById("themeToggle");
+    function applyTheme(theme) {
+      document.documentElement.setAttribute("data-theme", theme);
+      try { localStorage.setItem("pf_theme", theme); } catch (e) {}
+      document.getElementById("themeIcon").textContent = theme === "dark" ? "☀" : "☾";
+      document.getElementById("themeLabel").textContent = theme === "dark" ? "Light" : "Dark";
+    }
+    try {
+      applyTheme(localStorage.getItem("pf_theme") || "dark");
+    } catch (e) {
+      applyTheme("dark");
+    }
+    themeToggle.addEventListener("click", () => {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      applyTheme(next);
+    });
+
+    /* =========================================================================
+       2. TOAST HELPER
+       ========================================================================= */
+    function showToast(message) {
+      const stack = document.getElementById("toastStack");
+      const toast = document.createElement("div");
+      toast.className = "toast";
+      toast.textContent = message;
+      stack.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        toast.style.transition = "opacity 220ms ease";
+        setTimeout(() => toast.remove(), 230);
+      }, 3600);
+    }
+
+    /* =========================================================================
+       3. COURSE MODULES DATA (EXACT 10 MODULES)
+       ========================================================================= */
+    const MODULES = [
+      {
+        num: "01",
+        title: "Chapter 1: Introduction to Public Finance",
+        isLab: false,
+        badge: "No Graphs — Conceptual Chapter",
+        note: "This chapter does not contain analytical graphs. General descriptive GDP and budget share charts are excluded to keep the lab focused on economic models. Covers: Public vs. Private Finance, Subject Matters, Economic Systems, Four Questions of Public Finance, Positive vs. Normative Economics.",
+        figures: []
+      },
+      {
+        num: "02",
+        title: "Chapter 2: Tools of Positive Analysis",
+        isLab: true,
+        file: "ch2-positive-analysis.html",
+        badge: "2 Interactive Models",
+        figures: [
+          "Labor–Leisure Choice Model: Wage Tax Decomposed (Substitution Effect A→C vs. Income Effect C→B)",
+          "Fig. 2.1: Regression Analysis (Panels A, B, C — Scatter Diagram, OLS Line with Slope & Intercept, Increased Dispersion & Standard Error)"
+        ]
+      },
+      {
+        num: "03",
+        title: "Chapter 3: Tools of Normative Analysis (Welfare Economics)",
+        isLab: true,
+        file: "ch3-welfare-economics.html",
+        badge: "12 Interactive Figures",
+        figures: [
+          "Figs. 3.1–3.7: Edgeworth Box, Indifference Curves, Pareto Improvements, Pareto Lens & Contract Curve",
+          "Fig. 3.8: Production Possibilities Curve (PPC) & Marginal Rate of Transformation (MRT)",
+          "Figs. 3.9–3.12: Efficiency vs. Equity, Utility Possibilities Curve (UPC), Social Indifference Curves & 1st / 2nd Fundamental Theorems"
+        ]
+      },
+      {
+        num: "04",
+        title: "Chapter 4: Public Goods",
+        isLab: true,
+        file: "ch4-public-goods.html",
+        badge: "4 Interactive Figures",
+        figures: [
+          "Figs. 4.1–4.2: Horizontal Summation & Efficient Provision of a Private Good (MRS_A = MRS_E = MRT)",
+          "Figs. 4.3–4.4: Vertical Summation & Efficient Provision of a Public Good — Samuelson Condition (MRS_A + MRS_E = MRT)"
+        ]
+      },
+      {
+        num: "05",
+        title: "Chapter 5: Externalities",
+        isLab: true,
+        file: "ch5-externalities.html",
+        badge: "8 Interactive Figures",
+        figures: [
+          "Figs. 5.1–5.2: Negative Externality (MSC = MPC + MD, Q* vs. Q1) & Welfare Gains/Losses (dcg, cdhg, dhg)",
+          "Figs. 5.4–5.5: Pigouvian Tax (MPC + cd, tax revenue ijcd) & Pigouvian Subsidy (subsidy rectangle dfhc)",
+          "Figs. 5.6–5.9: Pollution Reduction Market (MSB = MC at e*, f*) & Bart vs. Homer Cost-Effective Emissions Fees (MC_B = MC_H)"
+        ]
+      },
+      {
+        num: "06",
+        title: "Public Revenue: General Considerations (Slide 5)",
+        isLab: false,
+        badge: "No Graphs — Conceptual Chapter",
+        note: "This chapter does not contain any graphs. Covers: Revenue vs. Capital Receipts, Tax vs. Non-Tax Revenue (Quid Pro Quo Test), Adam Smith's & Modern Canons of Taxation.",
+        figures: []
+      },
+      {
+        num: "07",
+        title: "Division of Tax Burden – I (Slide 6)",
+        isLab: false,
+        badge: "No Graphs — Conceptual Chapter",
+        note: "This chapter does not contain any graphs. Covers: Expediency Theory, Socio-Political Theory, Horizontal & Vertical Equity, Benefits Received Theory, Cost of Service Approach.",
+        figures: []
+      },
+      {
+        num: "08",
+        title: "Division of Tax Burden – II (Slide 7)",
+        isLab: false,
+        badge: "No Graphs — Conceptual Chapter",
+        note: "This chapter does not contain any graphs. Covers: Ability to Pay Theory, Objective Indices (Property, Consumption, Income), Subjective Sacrifice Indices, Optimal Taxation.",
+        figures: []
+      },
+      {
+        num: "09",
+        title: "Chapter 7: Education",
+        isLab: true,
+        file: "ch7-education.html",
+        badge: "1 Multi-Panel Model",
+        figures: [
+          "Fig. 7.1 (Panels A, B, C): Does Public Education Crowd Out Private Education? (Budget Constraint AB, Free Public Option x, Indifference Curves i & ii — Crowding Out, Crowding In, Neutral)"
+        ]
+      },
+      {
+        num: "10",
+        title: "Public Debt, Budget & Fiscal Policy",
+        isLab: true,
+        file: "fiscal-policy.html",
+        badge: "8 Analytical Models",
+        figures: [
+          "Equal Marginal Benefit Rule (Optimal Sector Allocation)",
+          "Keynesian Cross (Deficit Spending Lifting Income Y0 → Yf)",
+          "Loanable Funds Market (Government Borrowing & Crowding Out r0 → r1)",
+          "Annual vs. Cyclical Budget Balance (Business Cycle Waves)",
+          "Balanced Budget Multiplier (Interactive MPC & Spending/Tax Multipliers)",
+          "AD–AS Model (Fiscal Expansion Closing a Recession Gap)",
+          "Public Investment & PPF Outward Shift (PPF0 → PPF1)",
+          "Lorenz Curve (Income Distribution Before vs. After Taxes & Transfers)"
+        ]
+      }
+    ];
+
+    const REPO_FILES = [
+      "index.html",
+      "ch2-positive-analysis.html",
+      "ch3-welfare-economics.html",
+      "ch4-public-goods.html",
+      "ch5-externalities.html",
+      "ch7-education.html",
+      "fiscal-policy.html"
+    ];
+
+    /* =========================================================================
+       4. RENDER MASTER TABLE OF CONTENTS + SEARCH & FILTER
+       ========================================================================= */
+    const tocGrid = document.getElementById("tocGrid");
+    const emptyState = document.getElementById("emptyState");
+    let currentFilter = "all";
+    let searchQuery = "";
+    let allExpanded = false;
+
+    function renderTOC() {
+      tocGrid.querySelectorAll(".module-card").forEach(el => el.remove());
+
+      MODULES.forEach((mod, idx) => {
+        const card = document.createElement("article");
+        card.className = `module-card ${mod.isLab ? "is-lab" : "is-conceptual"}`;
+        card.dataset.type = mod.isLab ? "lab" : "conceptual";
+        card.dataset.search = (mod.title + " " + (mod.note || "") + " " + mod.figures.join(" ")).toLowerCase();
+
+        const hasAccordion = mod.isLab && mod.figures.length > 0;
+
+        card.innerHTML = `
+          <div>
+            <div class="card-top">
+              <span class="mod-num">Module ${mod.num}</span>
+              <span class="mod-badge">${mod.badge}</span>
+            </div>
+            <div class="card-title-row">
+              <h3>${mod.title}</h3>
+              ${hasAccordion ? `
+                <button class="accordion-toggle" aria-label="Toggle figure list" aria-expanded="false">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+                </button>` : ""}
+            </div>
+            ${!mod.isLab ? `<p class="conceptual-note">${mod.note}</p>` : `
+              <div class="toc-body">
+                <div class="toc-body-inner">
+                  <ul class="fig-list">
+                    ${mod.figures.map(f => `<li>${f}</li>`).join("")}
+                  </ul>
+                </div>
+              </div>
+            `}
+          </div>
+          <div class="card-footer">
+            ${mod.isLab ? `
+              <a href="${mod.file}" class="btn-launch">Launch Lab →</a>
+              <button class="btn-preview" data-preview-idx="${idx}">Preview Figures</button>
+            ` : `
+              <span class="no-graph-foot">Conceptual module — no analytical graphs</span>
+            `}
+          </div>
+        `;
+
+        if (hasAccordion) {
+          const toggleBtn = card.querySelector(".accordion-toggle");
+          toggleBtn.addEventListener("click", () => {
+            const expanded = card.classList.toggle("expanded");
+            toggleBtn.setAttribute("aria-expanded", String(expanded));
+          });
+        }
+
+        const previewBtn = card.querySelector("[data-preview-idx]");
+        if (previewBtn) {
+          previewBtn.addEventListener("click", () => openPreviewModal(mod));
+        }
+
+        tocGrid.insertBefore(card, emptyState);
+      });
+
+      applyFilters();
+    }
+
+    function applyFilters() {
+      let visibleCount = 0;
+      tocGrid.querySelectorAll(".module-card").forEach(card => {
+        const matchFilter = currentFilter === "all" || card.dataset.type === currentFilter;
+        const matchSearch = !searchQuery || card.dataset.search.includes(searchQuery);
+        const show = matchFilter && matchSearch;
+        card.classList.toggle("hidden", !show);
+        if (show) visibleCount++;
+      });
+      emptyState.style.display = visibleCount === 0 ? "block" : "none";
+    }
+
+    document.getElementById("tocSearch").addEventListener("input", (e) => {
+      searchQuery = e.target.value.trim().toLowerCase();
+      applyFilters();
+    });
+
+    document.querySelectorAll(".filter-pill").forEach(pill => {
+      pill.addEventListener("click", () => {
+        document.querySelectorAll(".filter-pill").forEach(p => p.classList.remove("active"));
+        pill.classList.add("active");
+        currentFilter = pill.dataset.filter;
+        applyFilters();
+      });
+    });
+
+    document.getElementById("toggleExpandAll").addEventListener("click", (e) => {
+      allExpanded = !allExpanded;
+      e.target.textContent = allExpanded ? "Collapse All TOC" : "Expand All TOC";
+      tocGrid.querySelectorAll(".module-card.is-lab").forEach(card => {
+        card.classList.toggle("expanded", allExpanded);
+        const btn = card.querySelector(".accordion-toggle");
+        if (btn) btn.setAttribute("aria-expanded", String(allExpanded));
+      });
+    });
+
+    /* =========================================================================
+       5. INTERACTIVE HERO EDGEWORTH BOX (CURSOR-REACTIVE + LIVE MRS)
+       ========================================================================= */
+    const HERO = (() => {
+      const svg = document.getElementById("heroEdgeworthSvg");
+      const BOX = { x0: 28, y0: 20, w: 324, h: 186 };
+      const toX = a => BOX.x0 + (a / 100) * BOX.w;
+      const toY = f => BOX.y0 + BOX.h - (f / 100) * BOX.h;
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+      // Cobb-Douglas preferences: Adam alpha=0.55, Eve beta=0.45
+      const A = 0.55, B = 0.45;
+      const K = (B / (1 - B)) / (A / (1 - A));
+      const uAdam = (a, f) => Math.pow(a, A) * Math.pow(f, 1 - A);
+      const uEve = (a, f) => Math.pow(100 - a, B) * Math.pow(100 - f, 1 - B);
+      const mrsAdam = (a, f) => (A / (1 - A)) * (f / a);
+      const mrsEve = (a, f) => (B / (1 - B)) * ((100 - f) / (100 - a));
+      const ccF = a => (100 * K * a) / (100 - (1 - K) * a);
+
+      // Draw static Contract Curve once
+      let ccD = "";
+      for (let a = 0; a <= 100; a += 2) {
+        ccD += (a === 0 ? "M" : "L") + toX(a).toFixed(1) + " " + toY(ccF(a)).toFixed(1) + " ";
+      }
+      document.getElementById("heroCC").setAttribute("d", ccD);
+
+      let curA = 36, curF = 65;
+      let animId = null;
+
+      function icPath(isAdam, u) {
+        let d = "", first = true;
+        for (let a = 2; a <= 98; a += 2) {
+          const f = isAdam
+            ? Math.pow(u / Math.pow(a, A), 1 / (1 - A))
+            : 100 - Math.pow(u / Math.pow(100 - a, B), 1 / (1 - B));
+          if (f >= 1 && f <= 99) {
+            d += (first ? "M" : "L") + toX(a).toFixed(1) + " " + toY(f).toFixed(1) + " ";
+            first = false;
+          }
+        }
+        return d;
+      }
+
+      function draw(a, f) {
+        curA = a; curF = f;
+        const mA = mrsAdam(a, f), mE = mrsEve(a, f);
+        const isEff = Math.abs(mA - mE) < 0.14;
+        const sx = toX(a), sy = toY(f);
+
+        document.getElementById("heroICAdam").setAttribute("d", icPath(true, uAdam(a, f)));
+        document.getElementById("heroICEve").setAttribute("d", icPath(false, uEve(a, f)));
+        document.getElementById("heroDot").setAttribute("cx", sx.toFixed(1));
+        document.getElementById("heroDot").setAttribute("cy", sy.toFixed(1));
+        document.getElementById("heroHalo").setAttribute("cx", sx.toFixed(1));
+        document.getElementById("heroHalo").setAttribute("cy", sy.toFixed(1));
+
+        const col = isEff ? "var(--teal)" : "var(--amber)";
+        document.getElementById("heroDot").setAttribute("fill", col);
+        document.getElementById("heroHalo").setAttribute("fill", col);
+
+        // Common tangent line when Pareto efficient
+        const tan = document.getElementById("heroTangent");
+        if (isEff) {
+          const da = 18;
+          tan.setAttribute("x1", toX(clamp(a - da, 2, 98)).toFixed(1));
+          tan.setAttribute("y1", toY(clamp(f + mA * da, 2, 98)).toFixed(1));
+          tan.setAttribute("x2", toX(clamp(a + da, 2, 98)).toFixed(1));
+          tan.setAttribute("y2", toY(clamp(f - mA * da, 2, 98)).toFixed(1));
+          tan.setAttribute("opacity", "0.9");
+        } else {
+          tan.setAttribute("opacity", "0");
+        }
+
+        document.getElementById("heroMrsA").textContent = mA.toFixed(2);
+        document.getElementById("heroMrsE").textContent = mE.toFixed(2);
+        document.getElementById("heroCoord").textContent = `(${a.toFixed(0)}, ${f.toFixed(0)})`;
+
+        const status = document.getElementById("heroStatus");
+        status.classList.toggle("efficient", isEff);
+        status.textContent = isEff ? "Pareto Efficient (Tangency)" : "Off Contract Curve";
+      }
+
+      svg.addEventListener("pointermove", (e) => {
+        if (animId) { cancelAnimationFrame(animId); animId = null; }
+        const pt = svg.createSVGPoint();
+        pt.x = e.clientX; pt.y = e.clientY;
+        const loc = pt.matrixTransform(svg.getScreenCTM().inverse());
+        const a = clamp(((loc.x - BOX.x0) / BOX.w) * 100, 8, 92);
+        const f = clamp(((BOX.y0 + BOX.h - loc.y) / BOX.h) * 100, 8, 92);
+        draw(a, f);
+      });
+
+      function snapToContractCurve() {
+        if (animId) cancelAnimationFrame(animId);
+        const startA = curA, startF = curF;
+        const targetA = 56, targetF = ccF(56);
+        const t0 = performance.now(), dur = 750;
+        function step(now) {
+          const p = Math.min(1, (now - t0) / dur);
+          const ease = 1 - Math.pow(1 - p, 3);
+          draw(startA + (targetA - startA) * ease, startF + (targetF - startF) * ease);
+          if (p < 1) animId = requestAnimationFrame(step);
+          else animId = null;
+        }
+        animId = requestAnimationFrame(step);
+      }
+
+      draw(curA, curF);
+      return { snapToContractCurve };
+    })();
+
+    /* =========================================================================
+       6. MODALS (PREVIEW FIGURES & DEPLOYMENT CHECKLIST)
+       ========================================================================= */
+    function openPreviewModal(mod) {
+      document.getElementById("previewModalTitle").textContent = mod.title;
+      document.getElementById("previewModalFile").textContent = mod.file;
+      document.getElementById("previewModalLaunch").setAttribute("href", mod.file);
+      document.getElementById("previewModalList").innerHTML = mod.figures.map(f => `<li>${f}</li>`).join("");
+      document.getElementById("previewModal").classList.add("open");
+    }
+
+    function openDeployModal() {
+      const list = document.getElementById("deployList");
+      list.innerHTML = REPO_FILES.map(fname => `
+        <li class="deploy-item">
+          <span>${fname}</span>
+          <button class="copy-btn" data-copy="${fname}">Copy</button>
+        </li>
+      `).join("");
+
+      list.querySelectorAll("[data-copy]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const text = btn.dataset.copy;
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand("copy"); } catch (e) {}
+          document.body.removeChild(ta);
+          btn.textContent = "Copied!";
+          setTimeout(() => { btn.textContent = "Copy"; }, 1200);
+        });
+      });
+
+      document.getElementById("deployModal").classList.add("open");
+    }
+
+    document.querySelectorAll("[data-close-modal]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.getElementById(btn.dataset.closeModal).classList.remove("open");
+      });
+    });
+
+    document.querySelectorAll(".modal-backdrop").forEach(bg => {
+      bg.addEventListener("click", (e) => {
+        if (e.target === bg) bg.classList.remove("open");
+      });
+    });
+
+    document.getElementById("repoFilesBtn").addEventListener("click", openDeployModal);
+
+    /* =========================================================================
+       7. ALL 4 EASTER EGGS
+       ========================================================================= */
+    // Easter Egg #1: Invisible Hand (Hero Badge click or Shift+I)
+    function triggerInvisibleHand() {
+      HERO.snapToContractCurve();
+      showToast("Adam Smith's Invisible Hand snapped the economy to Pareto Efficiency (MRS_A = MRS_E).");
+    }
+    document.getElementById("invisibleHandBadge").addEventListener("click", triggerInvisibleHand);
+
+    // Easter Egg #2: Type "pareto" anywhere outside search input
+    let keyBuffer = "";
+    document.addEventListener("keydown", (e) => {
+      const activeTag = document.activeElement ? document.activeElement.tagName : "";
+      if (activeTag === "INPUT" || activeTag === "TEXTAREA") return;
+
+      if (e.shiftKey && e.key.toLowerCase() === "i") {
+        e.preventDefault();
+        triggerInvisibleHand();
+        return;
+      }
+
+      if (e.key === "Escape") {
+        document.querySelectorAll(".modal-backdrop.open").forEach(m => m.classList.remove("open"));
+        return;
+      }
+
+      if (e.key.length === 1 && /[a-z]/i.test(e.key)) {
+        keyBuffer = (keyBuffer + e.key.toLowerCase()).slice(-6);
+        if (keyBuffer === "pareto") {
+          keyBuffer = "";
+          document.querySelectorAll(".module-card.is-lab").forEach(card => {
+            card.classList.remove("pareto-pulse");
+            void card.offsetWidth;
+            card.classList.add("pareto-pulse");
+          });
+          showToast("Pareto Improvement achieved — no one made worse off!");
+        }
+      }
+    });
+
+    // Easter Egg #3: Lighthouse SVG in Navbar
+    const lighthouseBtn = document.getElementById("lighthouseBtn");
+    lighthouseBtn.addEventListener("click", () => {
+      const nav = document.getElementById("navbar");
+      nav.classList.remove("beam-sweep");
+      void nav.offsetWidth;
+      nav.classList.add("beam-sweep");
+      lighthouseBtn.classList.add("amber-active");
+      showToast("Pure Public Good: Non-rival & non-excludable (though Coase, 1974 noted private lighthouses existed!).");
+      setTimeout(() => lighthouseBtn.classList.remove("amber-active"), 1500);
+    });
+
+    // Easter Egg #4: Triple-click footer credit opens GitHub Pages Deployment Checklist
+    let creditClicks = 0, creditTimer = null;
+    document.getElementById("mainCredit").addEventListener("click", () => {
+      creditClicks++;
+      clearTimeout(creditTimer);
+      if (creditClicks >= 3) {
+        creditClicks = 0;
+        openDeployModal();
+      } else {
+        creditTimer = setTimeout(() => { creditClicks = 0; }, 550);
+      }
+    });
+
+    // Boot
+    renderTOC();
+  </script>
+</body>
+</html>

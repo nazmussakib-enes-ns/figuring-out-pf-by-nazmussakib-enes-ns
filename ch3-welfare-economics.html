@@ -1,0 +1,2342 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chapter 3: Tools of Normative Analysis (Welfare Economics) — Figuring out PF</title>
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS: CALM MATTE SLATE DARK (DEFAULT) & WARM PAPER LIGHT MODE
+       Shared localStorage key: `pf_theme`
+       ========================================================================= */
+    :root {
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --radius-xl: 16px;
+      --radius-lg: 12px;
+      --radius-md: 9px;
+      --radius-sm: 6px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    [data-theme="dark"] {
+      --bg: #0f1419;
+      --card: #161d26;
+      --elevated: #1e2733;
+      --hover: #253040;
+      --border: #2a3544;
+      --border-strong: #3a485c;
+
+      --text: #e6edf3;
+      --muted: #8b9bb4;
+      --faint: #64748b;
+      --credit: rgba(139, 155, 180, 0.52);
+
+      --adam: #38bdf8;
+      --adam-bg: rgba(56, 189, 248, 0.13);
+      --adam-border: rgba(56, 189, 248, 0.38);
+
+      --eve: #fb923c;
+      --eve-bg: rgba(251, 146, 60, 0.13);
+      --eve-border: rgba(251, 146, 60, 0.38);
+
+      --eff: #34d399;
+      --eff-bg: rgba(52, 211, 153, 0.13);
+      --eff-border: rgba(52, 211, 153, 0.38);
+
+      --rose: #f472b6;
+      --rose-bg: rgba(244, 114, 182, 0.13);
+      --rose-border: rgba(244, 114, 182, 0.38);
+
+      --violet: #a78bfa;
+      --violet-bg: rgba(167, 139, 250, 0.13);
+      --violet-border: rgba(167, 139, 250, 0.38);
+
+      --canvas-bg: #0c1015;
+      --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    [data-theme="light"] {
+      --bg: #f8f6f1;
+      --card: #ffffff;
+      --elevated: #f3f0e8;
+      --hover: #eae5da;
+      --border: #e2ddd3;
+      --border-strong: #cbc4b6;
+
+      --text: #1e293b;
+      --muted: #475569;
+      --faint: #64748b;
+      --credit: rgba(71, 85, 105, 0.55);
+
+      --adam: #0284c7;
+      --adam-bg: rgba(2, 132, 199, 0.09);
+      --adam-border: rgba(2, 132, 199, 0.32);
+
+      --eve: #d97706;
+      --eve-bg: rgba(217, 119, 6, 0.10);
+      --eve-border: rgba(217, 119, 6, 0.32);
+
+      --eff: #059669;
+      --eff-bg: rgba(5, 150, 105, 0.10);
+      --eff-border: rgba(5, 150, 105, 0.32);
+
+      --rose: #db2777;
+      --rose-bg: rgba(219, 39, 119, 0.09);
+      --rose-border: rgba(219, 39, 119, 0.32);
+
+      --violet: #7c3aed;
+      --violet-bg: rgba(124, 58, 237, 0.09);
+      --violet-border: rgba(124, 58, 237, 0.32);
+
+      --canvas-bg: #fcfbf8;
+      --shadow: 0 6px 20px rgba(30, 41, 59, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 220ms var(--ease), color 220ms var(--ease);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button:focus-visible, a:focus-visible, input:focus-visible {
+      outline: 2px solid var(--adam);
+      outline-offset: 2px;
+    }
+
+    /* =========================================================================
+       STICKY TOP NAVBAR
+       ========================================================================= */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .navbar-inner {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 10px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--elevated);
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 150ms var(--ease);
+    }
+
+    .nav-link:hover {
+      background: var(--hover);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .brand-badge {
+      font-weight: 800;
+      font-size: 0.92rem;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .brand-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--adam);
+      display: inline-block;
+    }
+
+    .ch-pill {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: var(--violet-bg);
+      color: var(--violet);
+      border: 1px solid var(--violet-border);
+    }
+
+    .theme-btn {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--elevated);
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 150ms var(--ease);
+    }
+
+    .theme-btn:hover {
+      background: var(--hover);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    /* =========================================================================
+       MAIN SHELL, FIGURE CHECKLIST BAR & LAB TABS
+       ========================================================================= */
+    .shell {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 16px 20px 44px;
+    }
+
+    .fig-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+      padding: 10px 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      margin-bottom: 14px;
+    }
+
+    .fig-bar-label {
+      font-size: 0.71rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .fig-badge {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--elevated);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 150ms var(--ease);
+    }
+
+    .fig-badge:hover {
+      border-color: var(--adam);
+      color: var(--text);
+      background: var(--hover);
+    }
+
+    .fig-badge.active {
+      background: var(--adam-bg);
+      border-color: var(--adam-border);
+      color: var(--adam);
+    }
+
+    .fig-badge.visited::after {
+      content: " ✓";
+      color: var(--eff);
+    }
+
+    .lab-tabs {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    @media (max-width: 1080px) {
+      .lab-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .lab-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    .lab-tab {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--muted);
+      transition: all 160ms var(--ease);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .lab-tab:hover {
+      background: var(--elevated);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+
+    .lab-tab.active {
+      background: var(--adam-bg);
+      border-color: var(--adam-border);
+      color: var(--text);
+    }
+
+    .lab-tab-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .lab-num {
+      font-size: 0.69rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--adam);
+    }
+
+    .lab-figs {
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .lab-name {
+      font-size: 0.82rem;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+
+    /* =========================================================================
+       LAB WORKSPACE GRIDS
+       ========================================================================= */
+    .lab-panel { display: none; }
+    .lab-panel.active {
+      display: block;
+      animation: fadeUp 200ms var(--ease);
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .dual-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .dual-canvases {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .dual-bottom {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 16px;
+    }
+
+    @media (max-width: 980px) {
+      .workspace, .dual-canvases, .dual-bottom {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .card-sub {
+      font-size: 0.79rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .canvas-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: var(--canvas-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .canvas-box.tall {
+      aspect-ratio: 16 / 12.5;
+    }
+
+    canvas.econ-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .hint-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 0.77rem;
+      color: var(--muted);
+    }
+
+    .hint-accent { color: var(--eve); font-weight: 600; }
+
+    /* =========================================================================
+       CONTROLS, BUTTONS, SLIDERS, READOUTS & THEORY
+       ========================================================================= */
+    .side-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .sec-label {
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--muted);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+
+    .btn {
+      font-family: var(--font-sans);
+      font-size: 0.77rem;
+      font-weight: 600;
+      padding: 7px 11px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--elevated);
+      color: var(--text);
+      cursor: pointer;
+      transition: all 150ms var(--ease);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn:hover { background: var(--hover); border-color: var(--adam); }
+    .btn.active { background: var(--adam-bg); border-color: var(--adam-border); color: var(--adam); }
+    .btn.active-eff { background: var(--eff-bg); border-color: var(--eff-border); color: var(--eff); }
+    .btn.active-eve { background: var(--eve-bg); border-color: var(--eve-border); color: var(--eve); }
+    .btn.active-rose { background: var(--rose-bg); border-color: var(--rose-border); color: var(--rose); }
+    .btn.active-violet { background: var(--violet-bg); border-color: var(--violet-border); color: var(--violet); }
+
+    .slider-box {
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+
+    .slider-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.78rem;
+      margin-bottom: 6px;
+    }
+
+    .slider-val {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--adam);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--adam);
+      cursor: pointer;
+    }
+
+    .status-banner {
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.79rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border: 1px solid var(--border);
+    }
+
+    .st-eff { background: var(--eff-bg); border-color: var(--eff-border); color: var(--eff); }
+    .st-warn { background: var(--eve-bg); border-color: var(--eve-border); color: var(--eve); }
+    .st-info { background: var(--adam-bg); border-color: var(--adam-border); color: var(--adam); }
+    .st-rose { background: var(--rose-bg); border-color: var(--rose-border); color: var(--rose); }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .metric {
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+    }
+
+    .metric-k { font-size: 0.69rem; color: var(--muted); }
+    .metric-v { font-family: var(--font-mono); font-size: 0.9rem; font-weight: 700; margin-top: 2px; }
+
+    .c-adam { color: var(--adam); }
+    .c-eve { color: var(--eve); }
+    .c-eff { color: var(--eff); }
+    .c-rose { color: var(--rose); }
+    .c-violet { color: var(--violet); }
+
+    .formula-box {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--eff);
+      background: var(--canvas-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 8px 10px;
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    .theory-box {
+      background: var(--elevated);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--eff);
+      border-radius: var(--radius-sm);
+      padding: 12px 14px;
+      font-size: 0.79rem;
+      color: var(--muted);
+    }
+
+    .theory-box h4 {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--eff);
+      margin-bottom: 6px;
+    }
+
+    .theory-box ul {
+      padding-left: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .theory-box strong { color: var(--text); }
+
+    .narrative {
+      padding: 10px 12px;
+      background: var(--elevated);
+      border-left: 3px solid var(--eve);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      font-size: 0.79rem;
+      color: var(--muted);
+      margin-top: 10px;
+    }
+    .narrative strong { color: var(--text); }
+
+    .tooltip-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--violet);
+      background: var(--violet-bg);
+      border: 1px solid var(--violet-border);
+      padding: 2px 8px;
+      border-radius: 999px;
+      cursor: help;
+      position: relative;
+    }
+
+    .diff-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.76rem;
+      margin-top: 8px;
+    }
+    .diff-table th, .diff-table td {
+      border: 1px solid var(--border);
+      padding: 7px 8px;
+      text-align: left;
+      vertical-align: top;
+    }
+    .diff-table th { background: var(--canvas-bg); color: var(--text); font-weight: 700; }
+    .diff-table td { color: var(--muted); }
+    .diff-table strong { color: var(--text); }
+
+    /* =========================================================================
+       BOTTOM CHAPTER PAGINATION & DISCREET FOOTER
+       ========================================================================= */
+    .chapter-pager {
+      margin-top: 28px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .pager-link {
+      padding: 9px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 0.82rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 150ms var(--ease);
+    }
+
+    .pager-link:hover {
+      background: var(--elevated);
+      border-color: var(--adam);
+      color: var(--adam);
+    }
+
+    .page-footer {
+      margin-top: 20px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .credit-mark {
+      font-size: 0.72rem;
+      letter-spacing: 0.03em;
+      color: var(--credit);
+      user-select: none;
+    }
+  </style>
+</head>
+<body>
+  <!-- =========================================================================
+       STICKY TOP NAVBAR
+       ========================================================================= -->
+  <header class="navbar">
+    <div class="navbar-inner">
+      <div class="nav-left">
+        <a href="index.html" class="nav-link">← Home</a>
+        <span class="brand-badge"><span class="brand-dot"></span>Figuring out PF</span>
+        <span class="ch-pill">Ch. 3 • Welfare Economics</span>
+      </div>
+      <button class="theme-btn" id="themeToggle" aria-label="Toggle Dark and Light Mode">
+        <span id="themeIcon">☀</span>
+        <span id="themeLabel">Paper</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- =======================================================================
+         QUICK-JUMP TEXTBOOK FIGURE CHECKLIST BAR (FIGS. 3.1 – 3.12)
+         ======================================================================= -->
+    <div class="fig-bar" id="figBar" aria-label="Quick jump to textbook figures 3.1 through 3.12">
+      <span class="fig-bar-label">Figures 3.1–3.12:</span>
+      <button class="fig-badge active" data-fig="3.1" data-lab="1">3.1</button>
+      <button class="fig-badge" data-fig="3.2" data-lab="1">3.2</button>
+      <button class="fig-badge" data-fig="3.3" data-lab="2">3.3</button>
+      <button class="fig-badge" data-fig="3.4" data-lab="2">3.4</button>
+      <button class="fig-badge" data-fig="3.5" data-lab="2">3.5</button>
+      <button class="fig-badge" data-fig="3.6" data-lab="2">3.6</button>
+      <button class="fig-badge" data-fig="3.7" data-lab="3">3.7</button>
+      <button class="fig-badge" data-fig="3.8" data-lab="4">3.8</button>
+      <button class="fig-badge" data-fig="3.9" data-lab="5">3.9</button>
+      <button class="fig-badge" data-fig="3.10" data-lab="5">3.10</button>
+      <button class="fig-badge" data-fig="3.11" data-lab="6">3.11</button>
+      <button class="fig-badge" data-fig="3.12" data-lab="6">3.12</button>
+    </div>
+
+    <!-- =======================================================================
+         6 INTERACTIVE LAB TABS
+         ======================================================================= -->
+    <nav class="lab-tabs" id="labTabs" role="tablist">
+      <button class="lab-tab active" data-lab="1" role="tab">
+        <div class="lab-tab-top"><span class="lab-num">Lab 1</span><span class="lab-figs">Figs 3.1–3.2</span></div>
+        <div class="lab-name">Edgeworth Box &amp; ICs</div>
+      </button>
+      <button class="lab-tab" data-lab="2" role="tab">
+        <div class="lab-tab-top"><span class="lab-num">Lab 2</span><span class="lab-figs">Figs 3.3–3.6</span></div>
+        <div class="lab-name">Pareto Lens &amp; Trade</div>
+      </button>
+      <button class="lab-tab" data-lab="3" role="tab">
+        <div class="lab-tab-top"><span class="lab-num">Lab 3</span><span class="lab-figs">Fig 3.7</span></div>
+        <div class="lab-name">Contract Curve (mm)</div>
+      </button>
+      <button class="lab-tab" data-lab="4" role="tab">
+        <div class="lab-tab-top"><span class="lab-num">Lab 4</span><span class="lab-figs">Fig 3.8</span></div>
+        <div class="lab-name">PPC &amp; MRT</div>
+      </button>
+      <button class="lab-tab" data-lab="5" role="tab">
+        <div class="lab-tab-top"><span class="lab-num">Lab 5</span><span class="lab-figs">Figs 3.9–3.10</span></div>
+        <div class="lab-name">Equity &amp; Synced UPC</div>
+      </button>
+      <button class="lab-tab" data-lab="6" role="tab">
+        <div class="lab-tab-top"><span class="lab-num">Lab 6</span><span class="lab-figs">Figs 3.11–3.12</span></div>
+        <div class="lab-name">Social Welfare &amp; Theorems</div>
+      </button>
+    </nav>
+
+    <!-- =======================================================================
+         LAB 1: EDGEWORTH BOX & INDIFFERENCE CURVES (FIGS. 3.1 – 3.2)
+         ======================================================================= -->
+    <section class="lab-panel active" id="panel-1">
+      <div class="workspace">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title" id="l1Title">Figure 3.1: The Edgeworth Box</div>
+              <div class="card-sub">Pure exchange economy with fixed supplies: Os = 100 Apples/yr, Or = 100 Fig Leaves/yr.</div>
+            </div>
+            <div class="btn-row" style="margin:0;">
+              <button class="btn active" id="l1Btn31">Fig. 3.1: Allocation Box</button>
+              <button class="btn" id="l1Btn32">Fig. 3.2: Indifference Curves</button>
+            </div>
+          </div>
+          <div class="canvas-box"><canvas id="cvLab1" class="econ-canvas"></canvas></div>
+          <div class="hint-bar">
+            <span class="hint-accent">✋ Drag point <strong>v</strong> anywhere inside the box to reallocate Apples &amp; Fig Leaves.</span>
+            <button class="btn" id="l1Reset">Reset v</button>
+          </div>
+        </div>
+
+        <div class="side-stack">
+          <div class="card">
+            <div class="sec-label">
+              <span>Live Bundle &amp; MRS Readout</span>
+              <span style="font-family:var(--font-mono); font-size:0.68rem;">α=0.55 | β=0.40</span>
+            </div>
+            <div id="l1Status" class="status-banner st-info"></div>
+            <div class="metrics">
+              <div class="metric"><div class="metric-k">Adam's Bundle (Ox, Ou)</div><div class="metric-v c-adam" id="l1AdamB">(35.0, 45.0)</div></div>
+              <div class="metric"><div class="metric-k">Eve's Bundle (O'y, O'w)</div><div class="metric-v c-eve" id="l1EveB">(65.0, 55.0)</div></div>
+              <div class="metric"><div class="metric-k">Adam's Utility (U_A)</div><div class="metric-v c-adam" id="l1Ua">39.2</div></div>
+              <div class="metric"><div class="metric-k">Eve's Utility (U_E)</div><div class="metric-v c-eve" id="l1Ue">58.8</div></div>
+              <div class="metric"><div class="metric-k">MRS_af (Adam)</div><div class="metric-v c-adam" id="l1MrsA">1.57</div></div>
+              <div class="metric"><div class="metric-k">MRS_af (Eve)</div><div class="metric-v c-eve" id="l1MrsE">0.56</div></div>
+            </div>
+            <div class="btn-row" style="margin-bottom:0;">
+              <button class="btn" id="l1Center">Equal Split (50, 50)</button>
+              <button class="btn" id="l1FavorA">Favor Adam</button>
+              <button class="btn" id="l1FavorE">Favor Eve</button>
+            </div>
+          </div>
+
+          <div class="theory-box">
+            <h4>Pure Exchange Economy (Figs. 3.1 &amp; 3.2)</h4>
+            <ul>
+              <li><strong>Fixed Supplies:</strong> Box width <em>Os</em> = total apples; height <em>Or</em> = total fig leaves. Every point inside splits 100% of both goods.</li>
+              <li><strong>Flipped Origins:</strong> Adam measures NE from bottom-left <strong>O</strong>; Eve measures SW from top-right <strong>O'</strong> (her axes run backwards).</li>
+              <li><strong>Indifference Curves:</strong> Adam is happier moving NE (<em>A₃ &gt; A₂ &gt; A₁</em>); Eve is happier moving SW (<em>E₃ &gt; E₂ &gt; E₁</em>).</li>
+              <li><strong>MRS:</strong> Absolute slope of an indifference curve—personal willingness to trade apples for fig leaves at constant utility.</li>
+            </ul>
+            <div class="formula-box">Ox + O'y = Os (100) &nbsp;|&nbsp; Ou + O'w = Or (100)</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         LAB 2: PARETO IMPROVEMENTS & LENS OF TRADE (FIGS. 3.3 – 3.6)
+         ======================================================================= -->
+    <section class="lab-panel" id="panel-2">
+      <div class="workspace">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title" id="l2Title">Figure 3.3: Making Adam Better Off Without Hurting Eve</div>
+              <div class="card-sub">Crossing indifference curves enclose a shaded Pareto-improving lens where mutually beneficial trade exists.</div>
+            </div>
+          </div>
+          <div class="canvas-box"><canvas id="cvLab2" class="econ-canvas"></canvas></div>
+          <div class="hint-bar">
+            <span class="hint-accent">✋ Drag starting point <strong>g</strong> to reshape the lens, or select textbook Figs. 3.3–3.6.</span>
+            <button class="btn" id="l2Reset">Reset Textbook g</button>
+          </div>
+        </div>
+
+        <div class="side-stack">
+          <div class="card">
+            <div class="sec-label">Textbook Figure Presets</div>
+            <div class="btn-row">
+              <button class="btn active" data-l2mode="3.3">Fig. 3.3 (Adam ↑)</button>
+              <button class="btn" data-l2mode="3.4">Fig. 3.4 (Eve ↑)</button>
+              <button class="btn" data-l2mode="3.5">Fig. 3.5 (Both ↑)</button>
+              <button class="btn" data-l2mode="3.6">Fig. 3.6 (New Start k)</button>
+            </div>
+
+            <div class="slider-box" id="l2SliderBox">
+              <div class="slider-top">
+                <span id="l2SliderLbl">Trade Progress along E_g: g → h → p</span>
+                <span class="slider-val" id="l2ProgVal">100%</span>
+              </div>
+              <input type="range" id="l2Slider" min="0" max="100" value="100" />
+              <div class="btn-row" style="margin-top:8px; margin-bottom:0;">
+                <button class="btn" id="l2Step0">Start (g)</button>
+                <button class="btn" id="l2Step50">Midway (h)</button>
+                <button class="btn active-eff" id="l2Step100">Tangency</button>
+                <button class="btn" id="l2Play">▶ Animate</button>
+              </div>
+            </div>
+
+            <div id="l2Status" class="status-banner st-eff"></div>
+
+            <div class="metrics">
+              <div class="metric"><div class="metric-k">ΔU_Adam (from g)</div><div class="metric-v c-adam" id="l2Dua">+18.4</div></div>
+              <div class="metric"><div class="metric-k">ΔU_Eve (from g)</div><div class="metric-v c-eve" id="l2Due">0.0</div></div>
+              <div class="metric"><div class="metric-k">Current MRS_Adam</div><div class="metric-v c-adam" id="l2MrsA">0.94</div></div>
+              <div class="metric"><div class="metric-k">Current MRS_Eve</div><div class="metric-v c-eve" id="l2MrsE">0.94</div></div>
+            </div>
+
+            <div class="narrative" id="l2Narrative"></div>
+          </div>
+
+          <div class="theory-box">
+            <h4>Pareto Improvement vs. Pareto Efficiency</h4>
+            <ul>
+              <li><strong>Pareto Improvement:</strong> A reallocation that makes at least one person better off without making anyone worse off (moving from <strong>g</strong> into or along the lens).</li>
+              <li><strong>Pareto Efficient Point (p, p₁, p₂):</strong> Curves are tangent—no lens remains; helping one person requires hurting the other.</li>
+              <li><strong>Fig. 3.6 (Point k):</strong> Starting from a different initial endowment yields different efficient points (<strong>p₃, p₄</strong>), proving infinite Pareto efficient points exist.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         LAB 3: THE CONTRACT CURVE (FIG. 3.7)
+         ======================================================================= -->
+    <section class="lab-panel" id="panel-3">
+      <div class="workspace">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Figure 3.7: The Contract Curve (mm) &amp; Exchange Efficiency</div>
+              <div class="card-sub">Locus of all tangency points from O to O' where Adam's and Eve's indifference curves share a common slope.</div>
+            </div>
+            <div class="btn-row" style="margin:0;">
+              <button class="btn active-eff" id="l3SnapBtn">🔒 Snap to Contract Curve</button>
+              <button class="btn" id="l3FreeBtn">🔓 Free Drag (Test Off-Curve)</button>
+            </div>
+          </div>
+          <div class="canvas-box"><canvas id="cvLab3" class="econ-canvas"></canvas></div>
+          <div class="hint-bar">
+            <span class="hint-accent" id="l3Hint">✋ Drag smoothly along <strong>mm</strong> to verify MRS_Adam = MRS_Eve everywhere on the Contract Curve.</span>
+          </div>
+        </div>
+
+        <div class="side-stack">
+          <div class="card">
+            <div class="sec-label">Live Exchange Efficiency Verification</div>
+            <div id="l3Status" class="status-banner st-eff"></div>
+            <div class="formula-box" id="l3Formula">MRS_af(Adam) = 1.04  =  MRS_af(Eve) = 1.04</div>
+
+            <div class="metrics" style="margin-top:10px;">
+              <div class="metric"><div class="metric-k">Adam Bundle (x, y)</div><div class="metric-v c-adam" id="l3AdamB">(55.0, 42.1)</div></div>
+              <div class="metric"><div class="metric-k">Eve Bundle (x_E, y_E)</div><div class="metric-v c-eve" id="l3EveB">(45.0, 57.9)</div></div>
+              <div class="metric"><div class="metric-k">MRS_af (Adam)</div><div class="metric-v c-adam" id="l3MrsA">0.94</div></div>
+              <div class="metric"><div class="metric-k">MRS_af (Eve)</div><div class="metric-v c-eve" id="l3MrsE">0.94</div></div>
+            </div>
+
+            <div class="sec-label" style="margin-top:10px;">Jump to Labeled Tangency Points</div>
+            <div class="btn-row" style="margin-bottom:0;">
+              <button class="btn" data-cc-x="36">p₁</button>
+              <button class="btn" data-cc-x="48">p₂</button>
+              <button class="btn" data-cc-x="60">p</button>
+              <button class="btn" data-cc-x="76">p₃</button>
+              <button class="btn" data-cc-x="86">p₄</button>
+            </div>
+          </div>
+
+          <div class="theory-box">
+            <h4>Contract Curve Exam Essentials (Fig. 3.7)</h4>
+            <ul>
+              <li><strong>On Contract Curve mm:</strong> Indifference curves are mutually tangent (equal slopes) → <strong>MRS_Adam = MRS_Eve</strong> → Pareto efficient.</li>
+              <li><strong>Off Contract Curve mm:</strong> Curves cross, a Pareto lens appears, and <strong>MRS_Adam ≠ MRS_Eve</strong> → mutually beneficial trade is still possible!</li>
+              <li><strong>Why Curved?</strong> Because Adam (α = 0.55) and Eve (β = 0.40) have different tastes, <em>mm</em> bows smoothly from O to O'.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         LAB 4: PRODUCTION ECONOMY — PPC & MRT (FIG. 3.8)
+         ======================================================================= -->
+    <section class="lab-panel" id="panel-4">
+      <div class="workspace">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Figure 3.8: Production Possibilities Curve (CC) &amp; MRT</div>
+              <div class="card-sub">Variable production: f(a) = 100√(1 − (a/100)²). Drag along CC to inspect |Slope| = MRT_af = wy/xz = MC_a/MC_f.</div>
+            </div>
+            <div class="btn-row" style="margin:0;">
+              <button class="btn active-eve" id="l4BookEx">Book Ex: MRS=1/3, MRT=2/3</button>
+              <button class="btn active-eff" id="l4Equil">Set Efficient (MRT=MRS)</button>
+            </div>
+          </div>
+          <div class="canvas-box"><canvas id="cvLab4" class="econ-canvas"></canvas></div>
+          <div class="hint-bar">
+            <span class="hint-accent">✋ Drag point <strong>(x, w)</strong> along curve <strong>CC</strong> to see the tangent slope (MRT) and step triangle (wy / xz) update live.</span>
+          </div>
+        </div>
+
+        <div class="side-stack">
+          <div class="card">
+            <div class="sec-label">Interactive Efficiency Checker</div>
+
+            <div class="slider-box">
+              <div class="slider-top"><span>MRT_af (Production Slope on CC)</span><span class="slider-val c-rose" id="l4MrtVal">0.67 (2/3)</span></div>
+              <input type="range" id="l4MrtSlider" min="0.20" max="2.20" step="0.01" value="0.67" />
+            </div>
+
+            <div class="slider-box">
+              <div class="slider-top"><span>MRS_af (Consumers: Adam = Eve)</span><span class="slider-val c-adam" id="l4MrsVal">0.33 (1/3)</span></div>
+              <input type="range" id="l4MrsSlider" min="0.15" max="2.20" step="0.01" value="0.33" />
+            </div>
+
+            <div id="l4Status" class="status-banner st-warn"></div>
+
+            <div class="metrics">
+              <div class="metric"><div class="metric-k">Apples Produced (x)</div><div class="metric-v c-adam" id="l4X">55.5</div></div>
+              <div class="metric"><div class="metric-k">Fig Leaves Produced (w)</div><div class="metric-v c-rose" id="l4W">83.2</div></div>
+              <div class="metric"><div class="metric-k">ΔFig Leaves (wy = MC_a)</div><div class="metric-v c-eve" id="l4Wy">6.0</div></div>
+              <div class="metric"><div class="metric-k">ΔApples (xz = MC_f)</div><div class="metric-v c-eff" id="l4Xz">8.0</div></div>
+            </div>
+
+            <div class="narrative" id="l4Narrative"></div>
+          </div>
+
+          <div class="theory-box">
+            <h4>Full Pareto Efficiency Condition (Variable Production)</h4>
+            <ul>
+              <li><strong>MRT &amp; Marginal Cost:</strong> Increasing apples by <em>xz</em> requires giving up <em>wy</em> fig leaves, so <strong>MRT_af = wy / xz = MC_a / MC_f</strong>.</li>
+              <li><strong>Full Efficiency:</strong> The rate society transforms apples into fig leaves must equal consumers' willingness to trade them.</li>
+            </ul>
+            <div class="formula-box">MRT_af = MRS_af(Adam) = MRS_af(Eve) &nbsp;|&nbsp; P_a / P_f = MC_a / MC_f</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         LAB 5: EFFICIENCY VS. EQUITY & SYNCED UPC (FIGS. 3.9 – 3.10)
+         ======================================================================= -->
+    <section class="lab-panel" id="panel-5">
+      <div class="dual-wrap">
+        <div class="dual-canvases">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Figure 3.9: Efficiency vs. Equity (Edgeworth Box)</div>
+                <div class="card-sub">Goods space: p₅ &amp; p₃ lie on mm (efficient); q is off mm (inefficient, more equal).</div>
+              </div>
+            </div>
+            <div class="canvas-box"><canvas id="cvLab5L" class="econ-canvas"></canvas></div>
+            <div class="hint-bar"><span class="hint-accent">✋ Drag the dot inside Fig. 3.9 — watch it map live into Fig. 3.10!</span></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Figure 3.10: Utility Possibilities Curve (UU)</div>
+                <div class="card-sub">Utility space: maximum Adam utility for each level of Eve utility.</div>
+              </div>
+              <span class="tooltip-badge" title="Rosen & Gayer Footnote 8: Unlike the PPC where opportunity cost rises smoothly, there is no reason the trade-off between two people's ordinal utilities must change smoothly—hence UU is drawn wavy!">Why is UU wavy? ⓘ</span>
+            </div>
+            <div class="canvas-box"><canvas id="cvLab5R" class="econ-canvas"></canvas></div>
+            <div class="hint-bar"><span>🔗 On mm ⇔ On UU (Efficient) &nbsp;|&nbsp; Off mm ⇔ Inside UU (Inefficient)</span></div>
+          </div>
+        </div>
+
+        <div class="dual-bottom">
+          <div class="card">
+            <div class="sec-label">Textbook Presets &amp; Live Synced Readout</div>
+            <div class="btn-row">
+              <button class="btn" id="l5P5">Jump to p₅ (Efficient, Unequal)</button>
+              <button class="btn active-eve" id="l5Q">Jump to q (Inefficient, Equal)</button>
+              <button class="btn" id="l5P3">Jump to p₃ (Efficient, Adam-Favored)</button>
+            </div>
+            <div id="l5Status" class="status-banner st-warn"></div>
+            <div class="metrics" style="margin-bottom:0;">
+              <div class="metric"><div class="metric-k">Adam Bundle (x, y)</div><div class="metric-v c-adam" id="l5AdamB">(48.0, 52.0)</div></div>
+              <div class="metric"><div class="metric-k">Eve Bundle (x_E, y_E)</div><div class="metric-v c-eve" id="l5EveB">(52.0, 48.0)</div></div>
+              <div class="metric"><div class="metric-k">Adam Utility (Y-axis)</div><div class="metric-v c-adam" id="l5Ua">55.4</div></div>
+              <div class="metric"><div class="metric-k">Eve Utility (X-axis)</div><div class="metric-v c-eve" id="l5Ue">55.4</div></div>
+            </div>
+          </div>
+
+          <div class="theory-box">
+            <h4>Why Pareto Efficiency Is Not Enough (Figs. 3.9–3.10)</h4>
+            <ul>
+              <li><strong>Efficiency ≠ Fairness:</strong> Point <strong>p₅</strong> is Pareto efficient (on <em>mm</em> and <em>UU</em>) yet leaves Adam with very little. Society may prefer inefficient <strong>q</strong> if it values equality.</li>
+              <li><strong>Three Regions of Fig. 3.10:</strong> On <em>UU</em> = Attainable &amp; Efficient; Inside <em>UU</em> (<strong>q̃</strong>) = Attainable &amp; Inefficient; Above <em>UU</em> = Unattainable.</li>
+              <li><strong>Need for Value Judgments:</strong> Ranking efficient points requires a <em>Social Welfare Function</em> W = F(U_Adam, U_Eve).</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         LAB 6: SOCIAL WELFARE & 1ST VS. 2ND THEOREMS (FIGS. 3.11 – 3.12)
+         ======================================================================= -->
+    <section class="lab-panel" id="panel-6">
+      <div class="workspace">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title" id="l6Title">Figure 3.12: Maximizing Social Welfare &amp; Fundamental Theorems</div>
+              <div class="card-sub">Point i (efficient, unfair) &lt; Point ii (inefficient, fairer) &lt; Point iii (efficient AND socially optimal).</div>
+            </div>
+            <div class="btn-row" style="margin:0;">
+              <button class="btn" id="l6Btn311">Fig. 3.11: Social ICs Only</button>
+              <button class="btn active" id="l6Btn312">Fig. 3.12: Max Social Welfare</button>
+            </div>
+          </div>
+          <div class="canvas-box"><canvas id="cvLab6" class="econ-canvas"></canvas></div>
+          <div class="hint-bar">
+            <span class="hint-accent">⚡ Animate the 1st vs. 2nd Fundamental Theorems or slide Society's Fairness Weight to move Point iii!</span>
+          </div>
+        </div>
+
+        <div class="side-stack">
+          <div class="card">
+            <div class="sec-label">Animate 1st vs. 2nd Fundamental Theorems</div>
+            <div class="btn-row">
+              <button class="btn active-sky" id="l6Anim1">▶ Animate 1st Theorem (→ i)</button>
+              <button class="btn active-eff" id="l6Anim2">▶ Animate 2nd Theorem (→ iii)</button>
+              <button class="btn" id="l6Clear">Clear</button>
+            </div>
+
+            <div class="slider-box">
+              <div class="slider-top">
+                <span>Society's Fairness Weight (Adam vs. Eve)</span>
+                <span class="slider-val c-rose" id="l6WeightVal">Equal (50 / 50)</span>
+              </div>
+              <input type="range" id="l6WeightSlider" min="0.22" max="0.78" step="0.02" value="0.50" />
+            </div>
+
+            <div id="l6Status" class="status-banner st-eff"></div>
+
+            <div class="metrics">
+              <div class="metric"><div class="metric-k">W(i) — Efficient, Unfair</div><div class="metric-v c-rose" id="l6Wi">21.4</div></div>
+              <div class="metric"><div class="metric-k">W(ii) — Inefficient, Fairer</div><div class="metric-v c-eve" id="l6Wii">38.2</div></div>
+              <div class="metric" style="grid-column: span 2;"><div class="metric-k">W(iii) — Maximum Social Welfare Tangency</div><div class="metric-v c-eff" id="l6Wiii">58.6 (MAX)</div></div>
+            </div>
+
+            <div class="narrative" id="l6Narrative">
+              <strong>100-Meter Race Analogy (Tim Harford):</strong> Instead of forcing fast sprinters to slow down (price controls), the 2nd Theorem moves the <em>starting blocks</em> (lump-sum redistribution of endowments) and lets everyone sprint freely (competitive markets) to land on <strong>iii</strong>!
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="sec-label">1st vs. 2nd Fundamental Theorem &amp; Market Failure</div>
+            <table class="diff-table">
+              <thead>
+                <tr>
+                  <th>Dimension</th>
+                  <th style="color:var(--adam);">1st Theorem</th>
+                  <th style="color:var(--eff);">2nd Theorem</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Core Claim</strong></td>
+                  <td>Competitive markets + complete markets automatically reach <em>some</em> efficient point on UU (e.g., <strong>i</strong>).</td>
+                  <td>Society can attain <em>any</em> desired efficient point on UU (e.g., <strong>iii</strong>) via initial endowment redistribution + free trade.</td>
+                </tr>
+                <tr>
+                  <td><strong>Proof / Mechanism</strong></td>
+                  <td>MRS^A = MRS^E = P_a/P_f = MC_a/MC_f = MRT.</td>
+                  <td>Separates equity from efficiency without distorting market prices.</td>
+                </tr>
+                <tr>
+                  <td><strong>When It Fails</strong></td>
+                  <td colspan="2"><strong>Market Failure:</strong> (1) <em>Market Power</em> (monopoly, oligopoly, differentiated goods raise P &gt; MC); (2) <em>Nonexistence of Markets</em> (asymmetric information, externalities, public goods).</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =======================================================================
+         BOTTOM CHAPTER PAGINATION & DISCREET FOOTER
+         ======================================================================= -->
+    <nav class="chapter-pager" aria-label="Chapter pagination">
+      <a href="ch2-positive-analysis.html" class="pager-link">← Ch. 2: Positive Analysis</a>
+      <a href="ch4-public-goods.html" class="pager-link">Ch. 4: Public Goods →</a>
+    </nav>
+
+    <footer class="page-footer">
+      <span class="credit-mark">made by Nazmus Sakib-enes-ns</span>
+    </footer>
+  </main>
+
+  <script>
+    /* =========================================================================
+       1. THEME MANAGEMENT (`pf_theme`) & DYNAMIC CANVAS PALETTE
+       ========================================================================= */
+    function getThemeColors() {
+      const dark = document.documentElement.getAttribute("data-theme") !== "light";
+      return dark ? {
+        bg: "#0c1015",
+        grid: "rgba(139, 155, 180, 0.13)",
+        axis: "#64748b",
+        border: "#3a485c",
+        text: "#e6edf3",
+        muted: "#8b9bb4",
+        adam: "#38bdf8",
+        eve: "#fb923c",
+        eff: "#34d399",
+        rose: "#f472b6",
+        violet: "#a78bfa",
+        lens: "rgba(52, 211, 153, 0.18)",
+        lens2: "rgba(167, 139, 250, 0.18)",
+        area: "rgba(56, 189, 248, 0.08)",
+        pillBg: "rgba(15, 20, 25, 0.92)"
+      } : {
+        bg: "#fcfbf8",
+        grid: "rgba(71, 85, 105, 0.11)",
+        axis: "#475569",
+        border: "#94a3b8",
+        text: "#1e293b",
+        muted: "#475569",
+        adam: "#0284c7",
+        eve: "#d97706",
+        eff: "#059669",
+        rose: "#db2777",
+        violet: "#7c3aed",
+        lens: "rgba(5, 150, 105, 0.16)",
+        lens2: "rgba(124, 58, 237, 0.15)",
+        area: "rgba(2, 132, 199, 0.07)",
+        pillBg: "rgba(255, 255, 255, 0.94)"
+      };
+    }
+
+    function applyTheme(t) {
+      document.documentElement.setAttribute("data-theme", t);
+      try { localStorage.setItem("pf_theme", t); } catch (e) {}
+      document.getElementById("themeIcon").textContent = t === "dark" ? "☀" : "☾";
+      document.getElementById("themeLabel").textContent = t === "dark" ? "Paper" : "Slate";
+      renderActiveLab();
+    }
+
+    document.getElementById("themeToggle").addEventListener("click", () => {
+      const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      applyTheme(next);
+    });
+
+    /* =========================================================================
+       2. EXACT ECONOMIC & MATHEMATICAL ENGINE
+       ========================================================================= */
+    const ECON = (() => {
+      const ALPHA = 0.55; // Adam's apple weight
+      const BETA = 0.40;  // Eve's apple weight
+      const K = (BETA * (1 - ALPHA)) / (ALPHA * (1 - BETA)); // Exact Contract Curve parameter
+
+      const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+      const uA = (x, y) => (x > 0 && y > 0) ? Math.pow(x, ALPHA) * Math.pow(y, 1 - ALPHA) : 0;
+      const uE = (x, y) => (x < 100 && y < 100) ? Math.pow(100 - x, BETA) * Math.pow(100 - y, 1 - BETA) : 0;
+
+      const mrsA = (x, y) => (x > 0.01) ? (ALPHA / (1 - ALPHA)) * (y / x) : 999;
+      const mrsE = (x, y) => (100 - x > 0.01) ? (BETA / (1 - BETA)) * ((100 - y) / (100 - x)) : 999;
+
+      // Exact Contract Curve y(x) where MRS_A = MRS_E
+      const ccY = (x) => {
+        if (x <= 0) return 0;
+        if (x >= 100) return 100;
+        return (100 * K * x) / (100 - (1 - K) * x);
+      };
+
+      const adamY = (x, u) => (x > 0.05 && u > 0) ? Math.pow(u / Math.pow(x, ALPHA), 1 / (1 - ALPHA)) : Infinity;
+      const eveY = (x, u) => (100 - x > 0.05 && u > 0) ? 100 - Math.pow(u / Math.pow(100 - x, BETA), 1 / (1 - BETA)) : -Infinity;
+
+      // Bisection: find point p on Contract Curve where U_E = targetUe
+      function solveOnEveIC(targetUe) {
+        let lo = 0.01, hi = 99.99;
+        for (let i = 0; i < 40; i++) {
+          const mid = 0.5 * (lo + hi);
+          if (uE(mid, ccY(mid)) > targetUe) lo = mid; else hi = mid;
+        }
+        const x = 0.5 * (lo + hi);
+        return { x, y: ccY(x) };
+      }
+
+      // Bisection: find point p1 on Contract Curve where U_A = targetUa
+      function solveOnAdamIC(targetUa) {
+        let lo = 0.01, hi = 99.99;
+        for (let i = 0; i < 40; i++) {
+          const mid = 0.5 * (lo + hi);
+          if (uA(mid, ccY(mid)) < targetUa) lo = mid; else hi = mid;
+        }
+        const x = 0.5 * (lo + hi);
+        return { x, y: ccY(x) };
+      }
+
+      // Strictly monotonic ordinal transform to produce textbook wavy UU curve
+      function mapU(uRaw) {
+        const s = clamp(uRaw / 100, 0, 1);
+        if (s <= 0) return 0;
+        if (s >= 1) return 100;
+        return 100 * Math.pow(s, 0.78) + 2.4 * Math.sin(3 * Math.PI * s);
+      }
+
+      function mappedU(x, y) {
+        return { uE: mapU(uE(x, y)), uA: mapU(uA(x, y)) };
+      }
+
+      // Precompute 240 points along UU
+      const uuCurve = [];
+      for (let i = 0; i <= 240; i++) {
+        const x = (100 * i) / 240;
+        const y = ccY(x);
+        const m = mappedU(x, y);
+        uuCurve.push({ x, y, uE: m.uE, uA: m.uA });
+      }
+
+      // CES Social Welfare Function W(uE, uA, wAdam)
+      const RHO = -0.65;
+      function socialW(uEv, uAd, wA) {
+        const x = Math.max(0.5, uEv), y = Math.max(0.5, uAd);
+        return Math.pow(wA * Math.pow(y, RHO) + (1 - wA) * Math.pow(x, RHO), 1 / RHO);
+      }
+      function socialIC_uA(uEv, targetW, wA) {
+        const x = Math.max(0.5, uEv);
+        const term = Math.pow(targetW, RHO) - (1 - wA) * Math.pow(x, RHO);
+        return term > 0 ? Math.pow(term / wA, 1 / RHO) : Infinity;
+      }
+      function solveOptimalSWF(wA) {
+        let best = uuCurve[120], bestW = -1;
+        for (let i = 3; i < uuCurve.length - 3; i++) {
+          const w = socialW(uuCurve[i].uE, uuCurve[i].uA, wA);
+          if (w > bestW) { bestW = w; best = uuCurve[i]; }
+        }
+        return { ...best, W: bestW };
+      }
+
+      // PPC: f(a) = 100 * sqrt(1 - (a/100)^2), MRT = a / f(a)
+      const ppcF = a => 100 * Math.sqrt(Math.max(0, 1 - (clamp(a, 0, 100) / 100) ** 2));
+      const ppcMRT = a => a / Math.max(0.01, ppcF(a));
+      const ppcAFromMRT = mrt => (100 * mrt) / Math.sqrt(1 + mrt * mrt);
+
+      return {
+        clamp, uA, uE, mrsA, mrsE, ccY, adamY, eveY,
+        solveOnEveIC, solveOnAdamIC, mappedU, uuCurve,
+        socialW, socialIC_uA, solveOptimalSWF,
+        ppcF, ppcMRT, ppcAFromMRT
+      };
+    })();
+
+    /* =========================================================================
+       3. HIGH-DPI CANVAS HELPERS
+       ========================================================================= */
+    function prepCanvas(canvas) {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(300, Math.round(rect.width));
+      const h = Math.max(220, Math.round(rect.height));
+      if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+      }
+      const ctx = canvas.getContext("2d");
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return { ctx, w, h };
+    }
+
+    function canvasPointer(canvas, evt) {
+      const r = canvas.getBoundingClientRect();
+      return { x: evt.clientX - r.left, y: evt.clientY - r.top };
+    }
+
+    function drawPill(ctx, x, y, text, color, bg, border) {
+      ctx.save();
+      ctx.font = "700 11px " + getComputedStyle(document.body).getPropertyValue("--font-mono");
+      const tw = ctx.measureText(text).width;
+      const pw = tw + 12, ph = 20;
+      const rx = x - pw / 2, ry = y - ph / 2;
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = border || color;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(rx, ry, pw, ph, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, x, y + 0.5);
+      ctx.restore();
+    }
+
+    function drawArrow(ctx, x1, y1, x2, y2, color, lw = 2, dash = []) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = lw;
+      ctx.setLineDash(dash);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      const ang = Math.atan2(y2 - y1, x2 - x1);
+      const sz = 7.5;
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - sz * Math.cos(ang - 0.42), y2 - sz * Math.sin(ang - 0.42));
+      ctx.lineTo(x2 - sz * Math.cos(ang + 0.42), y2 - sz * Math.sin(ang + 0.42));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawEdgeworthFrame(ctx, w, h, C) {
+      const pad = { l: 58, r: 46, t: 38, b: 48 };
+      const box = { x0: pad.l, y0: pad.t, w: w - pad.l - pad.r, h: h - pad.t - pad.b };
+      const toX = x => box.x0 + (x / 100) * box.w;
+      const toY = y => box.y0 + box.h - (y / 100) * box.h;
+      const fromX = sx => ECON.clamp(((sx - box.x0) / box.w) * 100, 4, 96);
+      const fromY = sy => ECON.clamp(((box.y0 + box.h - sy) / box.h) * 100, 4, 96);
+
+      ctx.fillStyle = C.bg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle 5x5 grid
+      ctx.strokeStyle = C.grid;
+      ctx.lineWidth = 1;
+      for (let i = 1; i < 5; i++) {
+        const gx = box.x0 + (box.w * i) / 5;
+        const gy = box.y0 + (box.h * i) / 5;
+        ctx.beginPath(); ctx.moveTo(gx, box.y0); ctx.lineTo(gx, box.y0 + box.h); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(box.x0, gy); ctx.lineTo(box.x0 + box.w, gy); ctx.stroke();
+      }
+
+      // Box border
+      ctx.strokeStyle = C.border;
+      ctx.lineWidth = 1.8;
+      ctx.strokeRect(box.x0, box.y0, box.w, box.h);
+
+      // Corner markers
+      ctx.fillStyle = C.adam;
+      ctx.beginPath(); ctx.arc(box.x0, box.y0 + box.h, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = C.eve;
+      ctx.beginPath(); ctx.arc(box.x0 + box.w, box.y0, 4, 0, Math.PI * 2); ctx.fill();
+
+      ctx.font = "700 11.5px " + getComputedStyle(document.body).getPropertyValue("--font-sans");
+      ctx.fillStyle = C.adam; ctx.textAlign = "left";
+      ctx.fillText("O (Adam)", box.x0 - 4, box.y0 + box.h + 18);
+      ctx.fillStyle = C.eve; ctx.textAlign = "right";
+      ctx.fillText("O' (Eve)", box.x0 + box.w + 4, box.y0 - 10);
+
+      ctx.fillStyle = C.muted; ctx.font = "italic 700 11.5px " + getComputedStyle(document.body).getPropertyValue("--font-sans");
+      ctx.textAlign = "right"; ctx.fillText("r", box.x0 - 8, box.y0 + 5);
+      ctx.textAlign = "left"; ctx.fillText("s", box.x0 + box.w + 8, box.y0 + box.h + 4);
+
+      // Axis titles
+      ctx.font = "600 11px " + getComputedStyle(document.body).getPropertyValue("--font-sans");
+      ctx.fillStyle = C.muted; ctx.textAlign = "center";
+      ctx.fillText("←  Apples per year (Os)  →", box.x0 + box.w / 2, box.y0 + box.h + 36);
+
+      ctx.save();
+      ctx.translate(16, box.y0 + box.h / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText("←  Fig leaves per year (Or)  →", 0, 0);
+      ctx.restore();
+
+      return { box, toX, toY, fromX, fromY };
+    }
+
+    function strokeCurve(ctx, fn, color, lw, dash = [], box) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(box.x0 + 1, box.y0 + 1, box.w - 2, box.h - 2);
+      ctx.clip();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lw;
+      ctx.setLineDash(dash);
+      ctx.beginPath();
+      let started = false;
+      for (let i = 0; i <= 160; i++) {
+        const pt = fn(i / 160);
+        if (pt && isFinite(pt.sx) && isFinite(pt.sy)) {
+          if (!started) { ctx.moveTo(pt.sx, pt.sy); started = true; }
+          else ctx.lineTo(pt.sx, pt.sy);
+        } else {
+          started = false;
+        }
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function fillLens(ctx, gx, gy, toX, toY, box, fillStyle) {
+      const ua = ECON.uA(gx, gy), ue = ECON.uE(gx, gy);
+      const top = [], bot = [];
+      for (let i = 1; i < 200; i++) {
+        const x = (100 * i) / 200;
+        const ya = ECON.adamY(x, ua), ye = ECON.eveY(x, ue);
+        if (ye >= ya - 0.05 && ya <= 100 && ye >= 0) {
+          top.push({ sx: toX(x), sy: toY(ECON.clamp(ye, 0, 100)) });
+          bot.push({ sx: toX(x), sy: toY(ECON.clamp(ya, 0, 100)) });
+        }
+      }
+      if (top.length < 2) return;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(box.x0 + 1, box.y0 + 1, box.w - 2, box.h - 2);
+      ctx.clip();
+      ctx.fillStyle = fillStyle;
+      ctx.beginPath();
+      top.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.sx, p.sy) : ctx.lineTo(p.sx, p.sy));
+      for (let i = bot.length - 1; i >= 0; i--) ctx.lineTo(bot[i].sx, bot[i].sy);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    /* =========================================================================
+       LAB 1: EDGEWORTH BOX & INDIFFERENCE CURVES (FIGS. 3.1 – 3.2)
+       ========================================================================= */
+    const LAB1 = (() => {
+      const cv = document.getElementById("cvLab1");
+      const state = { mode: "3.1", x: 35, y: 45, drag: false };
+
+      function render() {
+        const C = getThemeColors();
+        const { ctx, w, h } = prepCanvas(cv);
+        const { box, toX, toY } = drawEdgeworthFrame(ctx, w, h, C);
+
+        const ua = ECON.uA(state.x, state.y), ue = ECON.uE(state.x, state.y);
+        const ma = ECON.mrsA(state.x, state.y), me = ECON.mrsE(state.x, state.y);
+
+        if (state.mode === "3.2") {
+          [24, 48, 72].forEach((u, idx) => {
+            strokeCurve(ctx, t => {
+              const x = 1 + t * 98, y = ECON.adamY(x, u);
+              return (y >= 0 && y <= 100) ? { sx: toX(x), sy: toY(y) } : null;
+            }, C.adam, 1.3, [], box);
+            strokeCurve(ctx, t => {
+              const x = 1 + t * 98, y = ECON.eveY(x, u);
+              return (y >= 0 && y <= 100) ? { sx: toX(x), sy: toY(y) } : null;
+            }, C.eve, 1.3, [], box);
+          });
+          // Live curves through v
+          strokeCurve(ctx, t => {
+            const x = 1 + t * 98, y = ECON.adamY(x, ua);
+            return (y >= 0 && y <= 100) ? { sx: toX(x), sy: toY(y) } : null;
+          }, C.adam, 2.6, [], box);
+          strokeCurve(ctx, t => {
+            const x = 1 + t * 98, y = ECON.eveY(x, ue);
+            return (y >= 0 && y <= 100) ? { sx: toX(x), sy: toY(y) } : null;
+          }, C.eve, 2.6, [], box);
+
+          // NE & SW arrows
+          drawArrow(ctx, toX(8), toY(8), toX(22), toY(22), C.adam, 2, [4, 3]);
+          drawArrow(ctx, toX(92), toY(92), toX(78), toY(78), C.eve, 2, [4, 3]);
+          ctx.font = "700 10.5px " + getComputedStyle(document.body).getPropertyValue("--font-mono");
+          ctx.fillStyle = C.adam; ctx.textAlign = "left"; ctx.fillText("A₁ < A₂ < A₃ (NE)", toX(24), toY(18));
+          ctx.fillStyle = C.eve; ctx.textAlign = "right"; ctx.fillText("E₁ < E₂ < E₃ (SW)", toX(76), toY(82));
+        }
+
+        // Dashed projections to all 4 walls
+        const vx = toX(state.x), vy = toY(state.y);
+        ctx.save();
+        ctx.strokeStyle = C.axis;
+        ctx.lineWidth = 1.3;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(vx, box.y0); ctx.lineTo(vx, box.y0 + box.h); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(box.x0, vy); ctx.lineTo(box.x0 + box.w, vy); ctx.stroke();
+        ctx.restore();
+
+        // Highlighted axis brackets
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = C.adam;
+        ctx.beginPath(); ctx.moveTo(box.x0, box.y0 + box.h); ctx.lineTo(vx, box.y0 + box.h); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(box.x0, box.y0 + box.h); ctx.lineTo(box.x0, vy); ctx.stroke();
+        ctx.strokeStyle = C.eve;
+        ctx.beginPath(); ctx.moveTo(vx, box.y0); ctx.lineTo(box.x0 + box.w, box.y0); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(box.x0 + box.w, box.y0); ctx.lineTo(box.x0 + box.w, vy); ctx.stroke();
+
+        // Axis labels Ox, Ou, O'y, O'w
+        ctx.font = "italic 700 11.5px " + getComputedStyle(document.body).getPropertyValue("--font-sans");
+        ctx.fillStyle = C.adam; ctx.textAlign = "center"; ctx.fillText("x", vx, box.y0 + box.h + 15);
+        ctx.textAlign = "right"; ctx.fillText("u", box.x0 - 8, vy + 4);
+        ctx.fillStyle = C.eve; ctx.textAlign = "center"; ctx.fillText("y", vx, box.y0 - 7);
+        ctx.textAlign = "left"; ctx.fillText("w", box.x0 + box.w + 8, vy + 4);
+
+        // Draggable handle v
+        ctx.fillStyle = "rgba(56, 189, 248, 0.22)";
+        ctx.beginPath(); ctx.arc(vx, vy, 14, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = C.adam;
+        ctx.strokeStyle = C.bg;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(vx, vy, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        drawPill(ctx, vx + 18, vy - 18, "v", C.adam, C.pillBg, C.adam);
+
+        // Telemetry
+        document.getElementById("l1AdamB").textContent = `(${state.x.toFixed(1)}, ${state.y.toFixed(1)})`;
+        document.getElementById("l1EveB").textContent = `(${(100 - state.x).toFixed(1)}, ${(100 - state.y).toFixed(1)})`;
+        document.getElementById("l1Ua").textContent = ua.toFixed(1);
+        document.getElementById("l1Ue").textContent = ue.toFixed(1);
+        document.getElementById("l1MrsA").textContent = ma.toFixed(2);
+        document.getElementById("l1MrsE").textContent = me.toFixed(2);
+
+        const st = document.getElementById("l1Status");
+        if (Math.abs(ma - me) < 0.08) {
+          st.className = "status-banner st-eff";
+          st.innerHTML = `<span>✓ Curves Tangent at v</span><span>MRS_A ≈ MRS_E</span>`;
+        } else {
+          st.className = "status-banner st-info";
+          st.innerHTML = `<span>Allocation v: MRS_A (${ma.toFixed(2)}) ≠ MRS_E (${me.toFixed(2)})</span><span>Curves Cross</span>`;
+        }
+      }
+
+      function setMode(m) {
+        state.mode = m;
+        document.getElementById("l1Btn31").classList.toggle("active", m === "3.1");
+        document.getElementById("l1Btn32").classList.toggle("active", m === "3.2");
+        document.getElementById("l1Title").textContent = m === "3.1"
+          ? "Figure 3.1: The Edgeworth Box"
+          : "Figure 3.2: Indifference Curves in an Edgeworth Box";
+        render();
+      }
+
+      function updateFromEvt(e) {
+        const p = canvasPointer(cv, e);
+        const r = cv.getBoundingClientRect();
+        const pad = { l: 58, r: 46, t: 38, b: 48 };
+        state.x = ECON.clamp(((p.x - pad.l) / (r.width - pad.l - pad.r)) * 100, 5, 95);
+        state.y = ECON.clamp(((r.height - pad.b - p.y) / (r.height - pad.t - pad.b)) * 100, 5, 95);
+        render();
+      }
+      cv.addEventListener("pointerdown", e => { state.drag = true; cv.setPointerCapture(e.pointerId); updateFromEvt(e); });
+      cv.addEventListener("pointermove", e => { if (state.drag) updateFromEvt(e); });
+      cv.addEventListener("pointerup", () => { state.drag = false; });
+
+      document.getElementById("l1Btn31").addEventListener("click", () => { setMode("3.1"); markFig("3.1"); });
+      document.getElementById("l1Btn32").addEventListener("click", () => { setMode("3.2"); markFig("3.2"); });
+      document.getElementById("l1Reset").addEventListener("click", () => { state.x = 35; state.y = 45; render(); });
+      document.getElementById("l1Center").addEventListener("click", () => { state.x = 50; state.y = 50; render(); });
+      document.getElementById("l1FavorA").addEventListener("click", () => { state.x = 76; state.y = 70; render(); });
+      document.getElementById("l1FavorE").addEventListener("click", () => { state.x = 22; state.y = 26; render(); });
+
+      return { render, setMode };
+    })();
+
+    /* =========================================================================
+       LAB 2: PARETO IMPROVEMENTS & LENS (FIGS. 3.3 – 3.6)
+       ========================================================================= */
+    const LAB2 = (() => {
+      const cv = document.getElementById("cvLab2");
+      const state = { mode: "3.3", gx: 26, gy: 80, prog: 100, drag: false, animId: null };
+      const KPT = { x: 68, y: 92 };
+
+      function render() {
+        const C = getThemeColors();
+        const { ctx, w, h } = prepCanvas(cv);
+        const { box, toX, toY } = drawEdgeworthFrame(ctx, w, h, C);
+
+        const uag = ECON.uA(state.gx, state.gy), ueg = ECON.uE(state.gx, state.gy);
+        const p = ECON.solveOnEveIC(ueg);
+        const p1 = ECON.solveOnAdamIC(uag);
+        const p2x = 0.5 * (p.x + p1.x), p2 = { x: p2x, y: ECON.ccY(p2x) };
+
+        // Shaded lens for g
+        fillLens(ctx, state.gx, state.gy, toX, toY, box, C.lens);
+
+        // Baseline curves A_g and E_g
+        strokeCurve(ctx, t => {
+          const x = 1 + t * 98, y = ECON.adamY(x, uag);
+          return (y >= 0 && y <= 100) ? { sx: toX(x), sy: toY(y) } : null;
+        }, C.adam, 2.1, [], box);
+        strokeCurve(ctx, t => {
+          const x = 1 + t * 98, y = ECON.eveY(x, ueg);
+          return (y >= 0 && y <= 100) ? { sx: toX(x), sy: toY(y) } : null;
+        }, C.eve, 2.1, [], box);
+
+        // Compute active moving point
+        const frac = state.prog / 100;
+        let cur = { x: state.gx, y: state.gy };
+        if (state.mode === "3.3") {
+          const cx = state.gx + (p.x - state.gx) * frac;
+          cur = { x: cx, y: ECON.clamp(ECON.eveY(cx, ueg), 1, 99) };
+          const hx = state.gx + 0.48 * (p.x - state.gx), hy = ECON.clamp(ECON.eveY(hx, ueg), 1, 99);
+          // Draw A_h and A_p
+          strokeCurve(ctx, t => { const x = 1 + t * 98, y = ECON.adamY(x, ECON.uA(hx, hy)); return (y >= 0 && y <= 100) ? { sx: toX(x), sy: toY(y) } : null; }, C.adam, 1.4, [4, 3], box);
+          strokeCurve(ctx, t => { const x = 1 + t * 98, y = ECON.adamY(x, ECON.uA(p.x, p.y)); return (y >= 0 && y <= 100) ? { sx: toX(x), sy: toY(y) } : null; }, C.adam, 2.4, [], box);
+          drawPill(ctx, toX(hx) + 16, toY(hy) - 14, "h", C.adam, C.pillBg, C.adam);
+          drawPill(ctx, toX(p.x) + 26, toY(p.y) - 14, "p (Efficient)", C.eff, C.pillBg, C.eff);
+        } else if (state.mode === "3.4") {
+          const cx = state.gx + (p1.x - state.gx) * frac;
+          cur = { x: cx, y: ECON.clamp(ECON.adamY(cx, uag), 1, 99) };
+          strokeCurve(ctx, t => { const x = 1 + t * 98, y = ECON.eveY(x, ECON.uE(p1.x, p1.y)); return (y >= 0 && y <= 100) ? { sx: toX(x), sy: toY(y) } : null; }, C.eve, 2.4, [], box);
+          drawPill(ctx, toX(p1.x) - 34, toY(p1.y) + 16, "p₁ (Efficient)", C.eff, C.pillBg, C.eff);
+        } else if (state.mode === "3.5") {
+          cur = { x: state.gx + (p2.x - state.gx) * frac, y: state.gy + (p2.y - state.gy) * frac };
+          strokeCurve(ctx, t => { const x = 1 + t * 98, y = ECON.adamY(x, ECON.uA(p2.x, p2.y)); return (y >= 0 && y <= 100) ? { sx: toX(x), sy: toY(y) } : null; }, C.adam, 2.3, [], box);
+          strokeCurve(ctx, t => { const x = 1 + t * 98, y = ECON.eveY(x, ECON.uE(p2.x, p2.y)); return (y >= 0 && y <= 100) ? { sx: toX(x), sy: toY(y) } : null; }, C.eve, 2.3, [], box);
+          drawArrow(ctx, toX(state.gx), toY(state.gy), toX(p2.x), toY(p2.y), C.eff, 1.8, [4, 3]);
+          drawPill(ctx, toX(p2.x) + 34, toY(p2.y) - 14, "p₂ (Both ↑)", C.eff, C.pillBg, C.eff);
+        } else {
+          // Fig. 3.6: Show second start k with its own lens and p3, p4
+          cur = p2;
+          const uak = ECON.uA(KPT.x, KPT.y), uek = ECON.uE(KPT.x, KPT.y);
+          const p3 = ECON.solveOnAdamIC(uak), p4 = ECON.solveOnEveIC(uek);
+          fillLens(ctx, KPT.x, KPT.y, toX, toY, box, C.lens2);
+          strokeCurve(ctx, t => { const x = 1 + t * 98, y = ECON.adamY(x, uak); return (y >= 0 && y <= 100) ? { sx: toX(x), sy: toY(y) } : null; }, C.adam, 2, [], box);
+          strokeCurve(ctx, t => { const x = 1 + t * 98, y = ECON.eveY(x, uek); return (y >= 0 && y <= 100) ? { sx: toX(x), sy: toY(y) } : null; }, C.eve, 2, [], box);
+          [{ pt: p3, l: "p₃" }, { pt: p4, l: "p₄" }].forEach(it => {
+            ctx.fillStyle = C.eff; ctx.beginPath(); ctx.arc(toX(it.pt.x), toY(it.pt.y), 5, 0, Math.PI * 2); ctx.fill();
+            drawPill(ctx, toX(it.pt.x) + 16, toY(it.pt.y) - 12, it.l, C.eff, C.pillBg, C.eff);
+          });
+          ctx.fillStyle = C.violet; ctx.beginPath(); ctx.arc(toX(KPT.x), toY(KPT.y), 6, 0, Math.PI * 2); ctx.fill();
+          drawPill(ctx, toX(KPT.x) - 16, toY(KPT.y) - 12, "k", C.violet, C.pillBg, C.violet);
+        }
+
+        // Initial point g
+        ctx.fillStyle = "rgba(251, 146, 60, 0.22)";
+        ctx.beginPath(); ctx.arc(toX(state.gx), toY(state.gy), 13, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = C.eve; ctx.strokeStyle = C.bg; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(toX(state.gx), toY(state.gy), 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        drawPill(ctx, toX(state.gx) - 16, toY(state.gy) - 14, "g", C.eve, C.pillBg, C.eve);
+
+        // Active point marker
+        const ma = ECON.mrsA(cur.x, cur.y), me = ECON.mrsE(cur.x, cur.y);
+        const isEff = Math.abs(ma - me) < 0.08;
+        ctx.fillStyle = isEff ? C.eff : C.adam;
+        ctx.strokeStyle = C.bg; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(toX(cur.x), toY(cur.y), 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // Telemetry
+        const dua = ECON.uA(cur.x, cur.y) - uag, due = ECON.uE(cur.x, cur.y) - ueg;
+        document.getElementById("l2Dua").textContent = (dua >= 0 ? "+" : "") + dua.toFixed(1);
+        document.getElementById("l2Due").textContent = (due >= 0 ? "+" : "") + due.toFixed(1);
+        document.getElementById("l2MrsA").textContent = ma.toFixed(2);
+        document.getElementById("l2MrsE").textContent = me.toFixed(2);
+        document.getElementById("l2ProgVal").textContent = state.prog + "%";
+
+        const st = document.getElementById("l2Status");
+        if (isEff) {
+          st.className = "status-banner st-eff";
+          st.innerHTML = `<span>★ PARETO EFFICIENT</span><span>MRS_A = MRS_E (${ma.toFixed(2)})</span>`;
+        } else if (state.prog > 0) {
+          st.className = "status-banner st-info";
+          st.innerHTML = `<span>✓ PARETO IMPROVEMENT</span><span>More trade still possible</span>`;
+        } else {
+          st.className = "status-banner st-warn";
+          st.innerHTML = `<span>Initial Point g (Inefficient)</span><span>MRS_A ≠ MRS_E</span>`;
+        }
+
+        const nar = document.getElementById("l2Narrative");
+        const stories = {
+          "3.3": "<strong>Fig. 3.3:</strong> Holding Eve on <em>E_g</em> (ΔU_Eve = 0), moving <strong>g → h → p</strong> maximizes Adam's utility at tangency <strong>p</strong>.",
+          "3.4": "<strong>Fig. 3.4:</strong> Holding Adam on <em>A_g</em> (ΔU_Adam = 0), moving <strong>g → p₁</strong> maximizes Eve's utility at tangency <strong>p₁</strong>.",
+          "3.5": "<strong>Fig. 3.5:</strong> Moving strictly inside the lens from <strong>g → p₂</strong> makes <em>both</em> Adam and Eve strictly better off!",
+          "3.6": "<strong>Fig. 3.6:</strong> Starting at <strong>k</strong> instead of <strong>g</strong> generates a completely different set of Pareto efficient points (<strong>p₃, p₄</strong>)."
+        };
+        nar.innerHTML = stories[state.mode];
+      }
+
+      function setMode(m) {
+        state.mode = m;
+        document.querySelectorAll("[data-l2mode]").forEach(b => b.classList.toggle("active", b.dataset.l2mode === m));
+        document.getElementById("l2SliderBox").style.display = m === "3.6" ? "none" : "block";
+        const titles = {
+          "3.3": "Figure 3.3: Making Adam Better Off Without Hurting Eve",
+          "3.4": "Figure 3.4: Making Eve Better Off Without Hurting Adam",
+          "3.5": "Figure 3.5: Making Both Adam and Eve Better Off",
+          "3.6": "Figure 3.6: Starting From a Different Initial Point (g vs. k)"
+        };
+        document.getElementById("l2Title").textContent = titles[m];
+        render();
+      }
+
+      function updateFromEvt(e) {
+        const p = canvasPointer(cv, e), r = cv.getBoundingClientRect();
+        const pad = { l: 58, r: 46, t: 38, b: 48 };
+        state.gx = ECON.clamp(((p.x - pad.l) / (r.width - pad.l - pad.r)) * 100, 6, 94);
+        state.gy = ECON.clamp(((r.height - pad.b - p.y) / (r.height - pad.t - pad.b)) * 100, 6, 94);
+        render();
+      }
+      cv.addEventListener("pointerdown", e => { state.drag = true; cv.setPointerCapture(e.pointerId); updateFromEvt(e); });
+      cv.addEventListener("pointermove", e => { if (state.drag) updateFromEvt(e); });
+      cv.addEventListener("pointerup", () => { state.drag = false; });
+
+      document.querySelectorAll("[data-l2mode]").forEach(b => b.addEventListener("click", () => { setMode(b.dataset.l2mode); markFig(b.dataset.l2mode); }));
+      document.getElementById("l2Slider").addEventListener("input", e => { state.prog = Number(e.target.value); render(); });
+      document.getElementById("l2Step0").addEventListener("click", () => { state.prog = 0; document.getElementById("l2Slider").value = 0; render(); });
+      document.getElementById("l2Step50").addEventListener("click", () => { state.prog = 50; document.getElementById("l2Slider").value = 50; render(); });
+      document.getElementById("l2Step100").addEventListener("click", () => { state.prog = 100; document.getElementById("l2Slider").value = 100; render(); });
+      document.getElementById("l2Reset").addEventListener("click", () => { state.gx = 26; state.gy = 80; state.prog = 100; document.getElementById("l2Slider").value = 100; render(); });
+      document.getElementById("l2Play").addEventListener("click", () => {
+        if (state.animId) cancelAnimationFrame(state.animId);
+        const t0 = performance.now(), dur = 1400;
+        function step(now) {
+          const f = Math.min(1, (now - t0) / dur);
+          state.prog = Math.round((1 - Math.pow(1 - f, 3)) * 100);
+          document.getElementById("l2Slider").value = state.prog;
+          render();
+          if (f < 1) state.animId = requestAnimationFrame(step);
+        }
+        state.animId = requestAnimationFrame(step);
+      });
+
+      return { render, setMode };
+    })();
+
+    /* =========================================================================
+       LAB 3: CONTRACT CURVE (FIG. 3.7)
+       ========================================================================= */
+    const LAB3 = (() => {
+      const cv = document.getElementById("cvLab3");
+      const state = { x: 55, y: ECON.ccY(55), snap: true, drag: false };
+      const LANDMARKS = [
+        { x: 36, l: "p₁" }, { x: 48, l: "p₂" }, { x: 60, l: "p" }, { x: 76, l: "p₃" }, { x: 86, l: "p₄" }
+      ];
+
+      function render() {
+        const C = getThemeColors();
+        const { ctx, w, h } = prepCanvas(cv);
+        const { box, toX, toY } = drawEdgeworthFrame(ctx, w, h, C);
+
+        // Full Contract Curve mm
+        strokeCurve(ctx, t => {
+          const x = t * 100;
+          return { sx: toX(x), sy: toY(ECON.ccY(x)) };
+        }, C.violet, 3.2, [], box);
+
+        ctx.font = "italic 700 13px " + getComputedStyle(document.body).getPropertyValue("--font-sans");
+        ctx.fillStyle = C.violet;
+        ctx.fillText("m", toX(4), toY(9));
+        ctx.fillText("m", toX(93), toY(96));
+
+        // 5 Landmark tangency pairs
+        LANDMARKS.forEach(lm => {
+          const ly = ECON.ccY(lm.x);
+          strokeCurve(ctx, t => { const x = 1 + t * 98, y = ECON.adamY(x, ECON.uA(lm.x, ly)); return (y >= 0 && y <= 100) ? { sx: toX(x), sy: toY(y) } : null; }, C.adam, 1, [], box);
+          strokeCurve(ctx, t => { const x = 1 + t * 98, y = ECON.eveY(x, ECON.uE(lm.x, ly)); return (y >= 0 && y <= 100) ? { sx: toX(x), sy: toY(y) } : null; }, C.eve, 1, [], box);
+          ctx.fillStyle = C.violet;
+          ctx.beginPath(); ctx.arc(toX(lm.x), toY(ly), 3.8, 0, Math.PI * 2); ctx.fill();
+          ctx.font = "700 11px " + getComputedStyle(document.body).getPropertyValue("--font-mono");
+          ctx.fillStyle = C.muted; ctx.textAlign = "center";
+          ctx.fillText(lm.l, toX(lm.x) - 10, toY(ly) - 9);
+        });
+
+        // Active point
+        const ma = ECON.mrsA(state.x, state.y), me = ECON.mrsE(state.x, state.y);
+        const onCC = Math.abs(ma - me) < 0.08;
+        if (!onCC) fillLens(ctx, state.x, state.y, toX, toY, box, C.lens);
+
+        strokeCurve(ctx, t => { const x = 1 + t * 98, y = ECON.adamY(x, ECON.uA(state.x, state.y)); return (y >= 0 && y <= 100) ? { sx: toX(x), sy: toY(y) } : null; }, C.adam, 2.5, [], box);
+        strokeCurve(ctx, t => { const x = 1 + t * 98, y = ECON.eveY(x, ECON.uE(state.x, state.y)); return (y >= 0 && y <= 100) ? { sx: toX(x), sy: toY(y) } : null; }, C.eve, 2.5, [], box);
+
+        // Common tangent line if on CC
+        if (onCC) {
+          const dx = 16;
+          ctx.save();
+          ctx.strokeStyle = C.eff; ctx.lineWidth = 1.8; ctx.setLineDash([5, 4]);
+          ctx.beginPath();
+          ctx.moveTo(toX(state.x - dx), toY(state.y + ma * dx));
+          ctx.lineTo(toX(state.x + dx), toY(state.y - ma * dx));
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.fillStyle = onCC ? C.eff : C.rose;
+        ctx.strokeStyle = C.bg; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(toX(state.x), toY(state.y), 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+        // Telemetry
+        document.getElementById("l3AdamB").textContent = `(${state.x.toFixed(1)}, ${state.y.toFixed(1)})`;
+        document.getElementById("l3EveB").textContent = `(${(100 - state.x).toFixed(1)}, ${(100 - state.y).toFixed(1)})`;
+        document.getElementById("l3MrsA").textContent = ma.toFixed(2);
+        document.getElementById("l3MrsE").textContent = me.toFixed(2);
+
+        const st = document.getElementById("l3Status");
+        const fm = document.getElementById("l3Formula");
+        if (onCC) {
+          st.className = "status-banner st-eff";
+          st.innerHTML = `<span>✓ ON CONTRACT CURVE mm</span><span>Pareto Efficient</span>`;
+          fm.style.color = "var(--eff)";
+          fm.textContent = `MRS_af(Adam) = ${ma.toFixed(2)}  =  MRS_af(Eve) = ${me.toFixed(2)}`;
+        } else {
+          st.className = "status-banner st-rose";
+          st.innerHTML = `<span>✗ OFF CONTRACT CURVE</span><span>Inefficient (Trade!)</span>`;
+          fm.style.color = "var(--rose)";
+          fm.textContent = `MRS_af(Adam) = ${ma.toFixed(2)}  ≠  MRS_af(Eve) = ${me.toFixed(2)}`;
+        }
+      }
+
+      function updateFromEvt(e) {
+        const p = canvasPointer(cv, e), r = cv.getBoundingClientRect();
+        const pad = { l: 58, r: 46, t: 38, b: 48 };
+        state.x = ECON.clamp(((p.x - pad.l) / (r.width - pad.l - pad.r)) * 100, 6, 94);
+        state.y = state.snap ? ECON.ccY(state.x) : ECON.clamp(((r.height - pad.b - p.y) / (r.height - pad.t - pad.b)) * 100, 6, 94);
+        render();
+      }
+      cv.addEventListener("pointerdown", e => { state.drag = true; cv.setPointerCapture(e.pointerId); updateFromEvt(e); });
+      cv.addEventListener("pointermove", e => { if (state.drag) updateFromEvt(e); });
+      cv.addEventListener("pointerup", () => { state.drag = false; });
+
+      document.getElementById("l3SnapBtn").addEventListener("click", () => {
+        state.snap = true; state.y = ECON.ccY(state.x);
+        document.getElementById("l3SnapBtn").classList.add("active-eff");
+        document.getElementById("l3FreeBtn").classList.remove("active-rose");
+        render();
+      });
+      document.getElementById("l3FreeBtn").addEventListener("click", () => {
+        state.snap = false;
+        document.getElementById("l3FreeBtn").classList.add("active-rose");
+        document.getElementById("l3SnapBtn").classList.remove("active-eff");
+        render();
+      });
+      document.querySelectorAll("[data-cc-x]").forEach(b => b.addEventListener("click", () => {
+        state.x = Number(b.dataset.ccX); state.y = ECON.ccY(state.x); render();
+      }));
+
+      return { render };
+    })();
+
+    /* =========================================================================
+       LAB 4: PRODUCTION ECONOMY — PPC & MRT (FIG. 3.8)
+       ========================================================================= */
+    const LAB4 = (() => {
+      const cv = document.getElementById("cvLab4");
+      const state = { mrt: 2 / 3, mrs: 1 / 3, drag: false };
+
+      function render() {
+        const C = getThemeColors();
+        const { ctx, w, h } = prepCanvas(cv);
+        const pad = { l: 62, r: 34, t: 30, b: 48 };
+        const plot = { x0: pad.l, y0: pad.t, w: w - pad.l - pad.r, h: h - pad.t - pad.b };
+        const toX = a => plot.x0 + (a / 112) * plot.w;
+        const toY = f => plot.y0 + plot.h - (f / 112) * plot.h;
+
+        ctx.fillStyle = C.bg; ctx.fillRect(0, 0, w, h);
+
+        // Grid
+        ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+        for (let v = 20; v <= 100; v += 20) {
+          ctx.beginPath(); ctx.moveTo(toX(v), plot.y0); ctx.lineTo(toX(v), plot.y0 + plot.h); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(plot.x0, toY(v)); ctx.lineTo(plot.x0 + plot.w, toY(v)); ctx.stroke();
+        }
+
+        // Axes
+        ctx.strokeStyle = C.axis; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(plot.x0, plot.y0); ctx.lineTo(plot.x0, plot.y0 + plot.h); ctx.lineTo(plot.x0 + plot.w, plot.y0 + plot.h); ctx.stroke();
+
+        ctx.fillStyle = C.muted; ctx.font = "600 11.5px " + getComputedStyle(document.body).getPropertyValue("--font-sans");
+        ctx.textAlign = "center"; ctx.fillText("Apples per year →", plot.x0 + plot.w / 2, plot.y0 + plot.h + 36);
+        ctx.save(); ctx.translate(18, plot.y0 + plot.h / 2); ctx.rotate(-Math.PI / 2); ctx.fillText("Fig leaves per year →", 0, 0); ctx.restore();
+
+        // PPC Curve CC
+        ctx.beginPath();
+        ctx.moveTo(toX(0), toY(0));
+        for (let a = 0; a <= 100; a += 1) ctx.lineTo(toX(a), toY(ECON.ppcF(a)));
+        ctx.lineTo(toX(100), toY(0));
+        ctx.closePath();
+        ctx.fillStyle = C.area; ctx.fill();
+
+        ctx.strokeStyle = C.eff; ctx.lineWidth = 3;
+        ctx.beginPath();
+        for (let a = 0; a <= 100; a += 1) {
+          const sx = toX(a), sy = toY(ECON.ppcF(a));
+          a === 0 ? ctx.moveTo(sx, sy) : ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+        ctx.font = "italic 700 13px " + getComputedStyle(document.body).getPropertyValue("--font-sans");
+        ctx.fillStyle = C.eff; ctx.fillText("C", toX(4), toY(103)); ctx.fillText("C", toX(103), toY(4));
+
+        // Active point (x, w) & step point (z, y)
+        const x = ECON.clamp(ECON.ppcAFromMRT(state.mrt), 15, 90);
+        const wv = ECON.ppcF(x);
+        const xz = Math.min(8, 99 - x);
+        const z = x + xz, yv = ECON.ppcF(z), wy = wv - yv;
+
+        // Dashed projections
+        ctx.save(); ctx.strokeStyle = C.axis; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(toX(x), toY(wv)); ctx.lineTo(toX(x), toY(0)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(toX(z), toY(yv)); ctx.lineTo(toX(z), toY(0)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(toX(0), toY(wv)); ctx.lineTo(toX(x), toY(wv)); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(toX(0), toY(yv)); ctx.lineTo(toX(z), toY(yv)); ctx.stroke();
+        ctx.restore();
+
+        // Step triangle wy (eve) and xz (adam)
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = C.eve; ctx.beginPath(); ctx.moveTo(toX(x), toY(wv)); ctx.lineTo(toX(x), toY(yv)); ctx.stroke();
+        ctx.strokeStyle = C.adam; ctx.beginPath(); ctx.moveTo(toX(x), toY(yv)); ctx.lineTo(toX(z), toY(yv)); ctx.stroke();
+
+        // Axis ticks x, z, w, y
+        ctx.font = "italic 700 12px " + getComputedStyle(document.body).getPropertyValue("--font-sans");
+        ctx.fillStyle = C.adam; ctx.textAlign = "center"; ctx.fillText("x", toX(x), toY(0) + 16); ctx.fillText("z", toX(z), toY(0) + 16);
+        ctx.fillStyle = C.eve; ctx.textAlign = "right"; ctx.fillText("w", toX(0) - 10, toY(wv) + 4); ctx.fillText("y", toX(0) - 10, toY(yv) + 4);
+
+        // Tangent line (|Slope| = MRT_af)
+        const sp = 20;
+        ctx.save(); ctx.strokeStyle = C.rose; ctx.lineWidth = 2.2; ctx.setLineDash([6, 4]);
+        ctx.beginPath();
+        ctx.moveTo(toX(Math.max(2, x - sp)), toY(wv + state.mrt * (x - Math.max(2, x - sp))));
+        ctx.lineTo(toX(Math.min(110, x + sp)), toY(wv - state.mrt * (Math.min(110, x + sp) - x)));
+        ctx.stroke(); ctx.restore();
+
+        // Consumer MRS slope line
+        ctx.strokeStyle = C.adam; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(toX(Math.max(2, x - 16)), toY(wv + state.mrs * (x - Math.max(2, x - 16))));
+        ctx.lineTo(toX(Math.min(110, x + 16)), toY(wv - state.mrs * (Math.min(110, x + 16) - x)));
+        ctx.stroke();
+
+        // Draggable handle
+        ctx.fillStyle = C.eff; ctx.strokeStyle = C.bg; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(toX(x), toY(wv), 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        drawPill(ctx, Math.min(toX(x) + 84, plot.x0 + plot.w - 80), Math.max(toY(wv) - 24, plot.y0 + 18), `|Slope| = MRT = ${state.mrt.toFixed(2)}`, C.rose, C.pillBg, C.rose);
+
+        // Telemetry
+        document.getElementById("l4MrtVal").textContent = state.mrt.toFixed(2);
+        document.getElementById("l4MrsVal").textContent = state.mrs.toFixed(2);
+        document.getElementById("l4X").textContent = x.toFixed(1);
+        document.getElementById("l4W").textContent = wv.toFixed(1);
+        document.getElementById("l4Wy").textContent = wy.toFixed(1);
+        document.getElementById("l4Xz").textContent = xz.toFixed(1);
+
+        const st = document.getElementById("l4Status"), nar = document.getElementById("l4Narrative");
+        if (Math.abs(state.mrt - state.mrs) < 0.04) {
+          st.className = "status-banner st-eff";
+          st.innerHTML = `<span>★ FULL PARETO EFFICIENCY</span><span>MRT = MRS (${state.mrt.toFixed(2)})</span>`;
+          nar.innerHTML = `<strong>Efficient Production:</strong> Production slope (MRT = ${state.mrt.toFixed(2)}) equals consumers' willingness to trade (MRS = ${state.mrs.toFixed(2)}). No Pareto improvement possible.`;
+        } else if (state.mrt > state.mrs) {
+          st.className = "status-banner st-warn";
+          st.innerHTML = `<span>✗ INEFFICIENT: MRT &gt; MRS</span><span>Produce MORE Fig Leaves</span>`;
+          nar.innerHTML = `<strong>Textbook Proof:</strong> Giving up <strong>3 apples</strong> produces <strong>${(3 * state.mrt).toFixed(2)} fig leaves</strong>, while Adam only needs <strong>${(3 * state.mrs).toFixed(2)} fig leaves</strong> to stay equally happy → <strong>+${(3 * (state.mrt - state.mrs)).toFixed(2)} surplus fig leaves!</strong>`;
+        } else {
+          st.className = "status-banner st-warn";
+          st.innerHTML = `<span>✗ INEFFICIENT: MRT &lt; MRS</span><span>Produce MORE Apples</span>`;
+          nar.innerHTML = `<strong>Surplus Opportunity:</strong> Producing <strong>3 extra apples</strong> costs only <strong>${(3 * state.mrt).toFixed(2)} fig leaves</strong>, yet consumers value them at <strong>${(3 * state.mrs).toFixed(2)} fig leaves</strong> → net gain of <strong>+${(3 * (state.mrs - state.mrt)).toFixed(2)} fig leaves!</strong>`;
+        }
+      }
+
+      function updateFromEvt(e) {
+        const p = canvasPointer(cv, e), r = cv.getBoundingClientRect();
+        const pad = { l: 62, r: 34 };
+        const a = ECON.clamp(((p.x - pad.l) / (r.width - pad.l - pad.r)) * 112, 15, 90);
+        state.mrt = ECON.clamp(ECON.ppcMRT(a), 0.20, 2.20);
+        document.getElementById("l4MrtSlider").value = state.mrt.toFixed(2);
+        render();
+      }
+      cv.addEventListener("pointerdown", e => { state.drag = true; cv.setPointerCapture(e.pointerId); updateFromEvt(e); });
+      cv.addEventListener("pointermove", e => { if (state.drag) updateFromEvt(e); });
+      cv.addEventListener("pointerup", () => { state.drag = false; });
+
+      document.getElementById("l4MrtSlider").addEventListener("input", e => { state.mrt = Number(e.target.value); render(); });
+      document.getElementById("l4MrsSlider").addEventListener("input", e => { state.mrs = Number(e.target.value); render(); });
+      document.getElementById("l4BookEx").addEventListener("click", () => {
+        state.mrt = 2 / 3; state.mrs = 1 / 3;
+        document.getElementById("l4MrtSlider").value = 0.67;
+        document.getElementById("l4MrsSlider").value = 0.33;
+        render();
+      });
+      document.getElementById("l4Equil").addEventListener("click", () => {
+        state.mrs = state.mrt;
+        document.getElementById("l4MrsSlider").value = state.mrs.toFixed(2);
+        render();
+      });
+
+      return { render };
+    })();
+
+    /* =========================================================================
+       LAB 5: EFFICIENCY VS. EQUITY & SYNCED UPC (FIGS. 3.9 – 3.10)
+       ========================================================================= */
+    const LAB5 = (() => {
+      const cvL = document.getElementById("cvLab5L"), cvR = document.getElementById("cvLab5R");
+      const P5 = { x: 24, y: ECON.ccY(24) };
+      const P3 = { x: 80, y: ECON.ccY(80) };
+      const Q  = { x: 48, y: 54 };
+      const state = { x: Q.x, y: Q.y, drag: false };
+
+      function render() {
+        const C = getThemeColors();
+        // Left: Fig 3.9 Edgeworth Box
+        const { ctx: cL, w: wL, h: hL } = prepCanvas(cvL);
+        const { box, toX, toY } = drawEdgeworthFrame(cL, wL, hL, C);
+
+        strokeCurve(cL, t => ({ sx: toX(t * 100), sy: toY(ECON.ccY(t * 100)) }), C.violet, 2.8, [], box);
+        [{ pt: P5, l: "p₅" }, { pt: P3, l: "p₃" }, { pt: Q, l: "q" }].forEach(it => {
+          cL.fillStyle = it.l === "q" ? C.muted : C.eff;
+          cL.beginPath(); cL.arc(toX(it.pt.x), toY(it.pt.y), 4.5, 0, Math.PI * 2); cL.fill();
+          cL.font = "700 11.5px " + getComputedStyle(document.body).getPropertyValue("--font-mono");
+          cL.fillText(it.l, toX(it.pt.x) - 14, toY(it.pt.y) - 8);
+        });
+
+        const isEff = Math.abs(ECON.mrsA(state.x, state.y) - ECON.mrsE(state.x, state.y)) < 0.09;
+        cL.fillStyle = isEff ? C.eff : C.eve; cL.strokeStyle = C.bg; cL.lineWidth = 2.5;
+        cL.beginPath(); cL.arc(toX(state.x), toY(state.y), 7, 0, Math.PI * 2); cL.fill(); cL.stroke();
+
+        // Right: Fig 3.10 Utility Possibilities Curve UU
+        const { ctx: cR, w: wR, h: hR } = prepCanvas(cvR);
+        const pad = { l: 58, r: 28, t: 28, b: 48 };
+        const pl = { x0: pad.l, y0: pad.t, w: wR - pad.l - pad.r, h: hR - pad.t - pad.b };
+        const rx = u => pl.x0 + (u / 110) * pl.w, ry = u => pl.y0 + pl.h - (u / 110) * pl.h;
+
+        cR.fillStyle = C.bg; cR.fillRect(0, 0, wR, hR);
+        cR.strokeStyle = C.grid; cR.lineWidth = 1;
+        for (let v = 20; v <= 100; v += 20) {
+          cR.beginPath(); cR.moveTo(rx(v), pl.y0); cR.lineTo(rx(v), pl.y0 + pl.h); cR.stroke();
+          cR.beginPath(); cR.moveTo(pl.x0, ry(v)); cR.lineTo(pl.x0 + pl.w, ry(v)); cR.stroke();
+        }
+        cR.strokeStyle = C.eve; cR.lineWidth = 1.8;
+        cR.beginPath(); cR.moveTo(pl.x0, pl.y0 + pl.h); cR.lineTo(pl.x0 + pl.w, pl.y0 + pl.h); cR.stroke();
+        cR.strokeStyle = C.adam;
+        cR.beginPath(); cR.moveTo(pl.x0, pl.y0); cR.lineTo(pl.x0, pl.y0 + pl.h); cR.stroke();
+
+        cR.font = "700 11px " + getComputedStyle(document.body).getPropertyValue("--font-sans");
+        cR.fillStyle = C.eve; cR.textAlign = "center"; cR.fillText("Eve's Utility →", pl.x0 + pl.w / 2, pl.y0 + pl.h + 34);
+        cR.save(); cR.translate(16, pl.y0 + pl.h / 2); cR.rotate(-Math.PI / 2); cR.fillStyle = C.adam; cR.fillText("Adam's Utility →", 0, 0); cR.restore();
+
+        // Wavy UU curve
+        cR.strokeStyle = C.violet; cR.lineWidth = 3.2;
+        cR.beginPath();
+        ECON.uuCurve.forEach((pt, idx) => idx === 0 ? cR.moveTo(rx(pt.uE), ry(pt.uA)) : cR.lineTo(rx(pt.uE), ry(pt.uA)));
+        cR.stroke();
+        cR.fillStyle = C.violet; cR.font = "italic 700 13px " + getComputedStyle(document.body).getPropertyValue("--font-sans");
+        cR.fillText("U", rx(4), ry(102)); cR.fillText("U", rx(102), ry(5));
+
+        // Reference tilde points
+        [{ pt: P5, l: "p̃₅" }, { pt: P3, l: "p̃₃" }, { pt: Q, l: "q̃" }].forEach(it => {
+          const m = ECON.mappedU(it.pt.x, it.pt.y);
+          cR.fillStyle = it.l === "q̃" ? C.muted : C.eff;
+          cR.beginPath(); cR.arc(rx(m.uE), ry(m.uA), 4.5, 0, Math.PI * 2); cR.fill();
+          cR.font = "700 11.5px " + getComputedStyle(document.body).getPropertyValue("--font-mono");
+          cR.fillText(it.l, rx(m.uE) + 12, ry(m.uA) - 6);
+        });
+
+        // Live synced dot
+        const curU = ECON.mappedU(state.x, state.y);
+        cR.fillStyle = isEff ? C.eff : C.eve; cR.strokeStyle = C.bg; cR.lineWidth = 2.5;
+        cR.beginPath(); cR.arc(rx(curU.uE), ry(curU.uA), 7, 0, Math.PI * 2); cR.fill(); cR.stroke();
+
+        // Telemetry
+        document.getElementById("l5AdamB").textContent = `(${state.x.toFixed(1)}, ${state.y.toFixed(1)})`;
+        document.getElementById("l5EveB").textContent = `(${(100 - state.x).toFixed(1)}, ${(100 - state.y).toFixed(1)})`;
+        document.getElementById("l5Ua").textContent = curU.uA.toFixed(1);
+        document.getElementById("l5Ue").textContent = curU.uE.toFixed(1);
+
+        const st = document.getElementById("l5Status");
+        if (isEff) {
+          st.className = "status-banner st-eff";
+          st.innerHTML = `<span>✓ ON mm ⇔ ON UU</span><span>Pareto Efficient</span>`;
+        } else {
+          st.className = "status-banner st-warn";
+          st.innerHTML = `<span>✗ OFF mm ⇔ INSIDE UU</span><span>Inefficient (More Equal?)</span>`;
+        }
+      }
+
+      function updateFromEvt(e) {
+        const p = canvasPointer(cvL, e), r = cvL.getBoundingClientRect();
+        const pad = { l: 58, r: 46, t: 38, b: 48 };
+        state.x = ECON.clamp(((p.x - pad.l) / (r.width - pad.l - pad.r)) * 100, 4, 96);
+        state.y = ECON.clamp(((r.height - pad.b - p.y) / (r.height - pad.t - pad.b)) * 100, 4, 96);
+        render();
+      }
+      cvL.addEventListener("pointerdown", e => { state.drag = true; cvL.setPointerCapture(e.pointerId); updateFromEvt(e); });
+      cvL.addEventListener("pointermove", e => { if (state.drag) updateFromEvt(e); });
+      cvL.addEventListener("pointerup", () => { state.drag = false; });
+
+      document.getElementById("l5P5").addEventListener("click", () => { state.x = P5.x; state.y = P5.y; render(); });
+      document.getElementById("l5Q").addEventListener("click", () => { state.x = Q.x; state.y = Q.y; render(); });
+      document.getElementById("l5P3").addEventListener("click", () => { state.x = P3.x; state.y = P3.y; render(); });
+
+      return { render };
+    })();
+
+    /* =========================================================================
+       LAB 6: SOCIAL WELFARE & 1ST VS. 2ND THEOREMS (FIGS. 3.11 – 3.12)
+       ========================================================================= */
+    const LAB6 = (() => {
+      const cv = document.getElementById("cvLab6");
+      const state = { mode: "3.12", wA: 0.50, animType: null, animT: 0, animId: null };
+
+      function render() {
+        const C = getThemeColors();
+        const { ctx, w, h } = prepCanvas(cv);
+        const pad = { l: 60, r: 30, t: 28, b: 48 };
+        const pl = { x0: pad.l, y0: pad.t, w: w - pad.l - pad.r, h: h - pad.t - pad.b };
+        const toX = u => pl.x0 + (u / 112) * pl.w, toY = u => pl.y0 + pl.h - (u / 112) * pl.h;
+
+        ctx.fillStyle = C.bg; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
+        for (let v = 20; v <= 100; v += 20) {
+          ctx.beginPath(); ctx.moveTo(toX(v), pl.y0); ctx.lineTo(toX(v), pl.y0 + pl.h); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(pl.x0, toY(v)); ctx.lineTo(pl.x0 + pl.w, toY(v)); ctx.stroke();
+        }
+        ctx.strokeStyle = C.eve; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(pl.x0, pl.y0 + pl.h); ctx.lineTo(pl.x0 + pl.w, pl.y0 + pl.h); ctx.stroke();
+        ctx.strokeStyle = C.adam;
+        ctx.beginPath(); ctx.moveTo(pl.x0, pl.y0); ctx.lineTo(pl.x0, pl.y0 + pl.h); ctx.stroke();
+
+        ctx.font = "700 11.5px " + getComputedStyle(document.body).getPropertyValue("--font-sans");
+        ctx.fillStyle = C.eve; ctx.textAlign = "center"; ctx.fillText("Eve's Utility (U_Eve) →", pl.x0 + pl.w / 2, pl.y0 + pl.h + 35);
+        ctx.save(); ctx.translate(18, pl.y0 + pl.h / 2); ctx.rotate(-Math.PI / 2); ctx.fillStyle = C.adam; ctx.fillText("Adam's Utility (U_Adam) →", 0, 0); ctx.restore();
+
+        const ptI = ECON.uuCurve[228]; // Unfair efficient point near Adam axis
+        const ptIII = ECON.solveOptimalSWF(state.wA);
+        const ptII = { uE: ptIII.uE * 0.64, uA: ptIII.uA * 0.64 };
+        const wi = ECON.socialW(ptI.uE, ptI.uA, state.wA);
+        const wii = ECON.socialW(ptII.uE, ptII.uA, state.wA);
+        const wiii = ptIII.W;
+
+        function drawSocialIC(targetW, col, lw, dash = []) {
+          strokeCurve(ctx, t => {
+            const uE = 2 + t * 108, uA = ECON.socialIC_uA(uE, targetW, state.wA);
+            return (uA >= 2 && uA <= 110) ? { sx: toX(uE), sy: toY(uA) } : null;
+          }, col, lw, dash, pl);
+        }
+
+        if (state.mode === "3.11") {
+          [24, 40, 56, 72].forEach(lvl => drawSocialIC(lvl, C.rose, 2.2));
+          drawArrow(ctx, toX(16), toY(16), toX(82), toY(82), C.rose, 2.6);
+          drawPill(ctx, toX(68), toY(88), "Increasing Social Welfare (W ↑)", C.rose, C.pillBg, C.rose);
+        } else {
+          // UU Curve
+          ctx.strokeStyle = C.violet; ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ECON.uuCurve.forEach((pt, idx) => idx === 0 ? ctx.moveTo(toX(pt.uE), toY(pt.uA)) : ctx.lineTo(toX(pt.uE), toY(pt.uA)));
+          ctx.stroke();
+
+          // 3 Social Indifference Curves
+          drawSocialIC(wi, C.rose, 1.7, [5, 4]);
+          drawSocialIC(wii, C.eve, 2.0);
+          drawSocialIC(wiii, C.eff, 2.4);
+
+          // Theorem Animations
+          const start = { uE: 6, uA: 52 };
+          if (state.animType === "1st") {
+            const ce = start.uE + (ptI.uE - start.uE) * state.animT;
+            const ca = start.uA + (ptI.uA - start.uA) * state.animT;
+            drawArrow(ctx, toX(start.uE), toY(start.uA), toX(ce), toY(ca), C.adam, 3);
+            if (state.animT > 0.4) drawPill(ctx, toX(32), toY(78), "1st Theorem: Free Market → i", C.adam, C.pillBg, C.adam);
+          } else if (state.animType === "2nd") {
+            const mid = { uE: ptIII.uE * 0.55, uA: ptIII.uA * 0.55 };
+            const t1 = Math.min(1, state.animT * 2), t2 = Math.max(0, (state.animT - 0.5) * 2);
+            drawArrow(ctx, toX(start.uE), toY(start.uA), toX(start.uE + (mid.uE - start.uE) * t1), toY(start.uA + (mid.uA - start.uA) * t1), C.eve, 2.8, [6, 4]);
+            if (t2 > 0.02) {
+              drawArrow(ctx, toX(mid.uE), toY(mid.uA), toX(mid.uE + (ptIII.uE - mid.uE) * t2), toY(mid.uA + (ptIII.uA - mid.uA) * t2), C.eff, 3);
+              if (t2 > 0.5) drawPill(ctx, toX(ptIII.uE) + 52, toY(ptIII.uA) - 22, "2nd Theorem: Trade → iii!", C.eff, C.pillBg, C.eff);
+            }
+          }
+
+          // Points i, ii, iii
+          [
+            { pt: ptI, l: "i (Efficient, Unfair)", c: C.rose, dx: 54, dy: 0 },
+            { pt: ptII, l: "ii (Inefficient, Fairer)", c: C.eve, dx: 56, dy: 14 },
+            { pt: ptIII, l: "iii (Efficient + Fair)", c: C.eff, dx: 56, dy: -6 }
+          ].forEach(it => {
+            ctx.fillStyle = it.c; ctx.strokeStyle = C.bg; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(toX(it.pt.uE), toY(it.pt.uA), 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            drawPill(ctx, toX(it.pt.uE) + it.dx, toY(it.pt.uA) + it.dy, it.l, it.c, C.pillBg, it.c);
+          });
+        }
+
+        // Telemetry
+        const pctA = Math.round(state.wA * 100);
+        document.getElementById("l6WeightVal").textContent = pctA === 50 ? "Equal (50 / 50)" : `Adam ${pctA}% / Eve ${100 - pctA}%`;
+        document.getElementById("l6Wi").textContent = `W = ${wi.toFixed(1)}`;
+        document.getElementById("l6Wii").textContent = `W = ${wii.toFixed(1)}`;
+        document.getElementById("l6Wiii").textContent = `W = ${wiii.toFixed(1)} (MAX)`;
+
+        const st = document.getElementById("l6Status");
+        st.className = "status-banner st-eff";
+        st.innerHTML = `<span>Social Welfare Ranking:</span><span>W(i) ${wi.toFixed(1)} &lt; W(ii) ${wii.toFixed(1)} &lt; W(iii) ${wiii.toFixed(1)}</span>`;
+      }
+
+      function setMode(m) {
+        state.mode = m;
+        document.getElementById("l6Btn311").classList.toggle("active", m === "3.11");
+        document.getElementById("l6Btn312").classList.toggle("active", m === "3.12");
+        document.getElementById("l6Title").textContent = m === "3.11"
+          ? "Figure 3.11: Social Indifference Curves"
+          : "Figure 3.12: Maximizing Social Welfare & Fundamental Theorems";
+        render();
+      }
+
+      function runAnim(type) {
+        if (state.mode !== "3.12") setMode("3.12");
+        if (state.animId) cancelAnimationFrame(state.animId);
+        state.animType = type; state.animT = 0;
+        const t0 = performance.now(), dur = type === "2nd" ? 1900 : 1200;
+        function step(now) {
+          const f = Math.min(1, (now - t0) / dur);
+          state.animT = 1 - Math.pow(1 - f, 3);
+          render();
+          if (f < 1) state.animId = requestAnimationFrame(step);
+        }
+        state.animId = requestAnimationFrame(step);
+      }
+
+      document.getElementById("l6Btn311").addEventListener("click", () => { setMode("3.11"); markFig("3.11"); });
+      document.getElementById("l6Btn312").addEventListener("click", () => { setMode("3.12"); markFig("3.12"); });
+      document.getElementById("l6WeightSlider").addEventListener("input", e => { state.wA = Number(e.target.value); render(); });
+      document.getElementById("l6Anim1").addEventListener("click", () => runAnim("1st"));
+      document.getElementById("l6Anim2").addEventListener("click", () => runAnim("2nd"));
+      document.getElementById("l6Clear").addEventListener("click", () => { if (state.animId) cancelAnimationFrame(state.animId); state.animType = null; render(); });
+
+      return { render, setMode };
+    })();
+
+    /* =========================================================================
+       4. NAVIGATION, FIGURE CHECKLIST & RESIZE HANDLER
+       ========================================================================= */
+    let activeLab = 1;
+    const visited = new Set(["3.1"]);
+
+    function markFig(fig) {
+      visited.add(fig);
+      document.querySelectorAll(".fig-badge").forEach(b => {
+        b.classList.toggle("active", b.dataset.fig === fig);
+        b.classList.toggle("visited", visited.has(b.dataset.fig));
+      });
+    }
+
+    function renderActiveLab() {
+      if (activeLab === 1) LAB1.render();
+      else if (activeLab === 2) LAB2.render();
+      else if (activeLab === 3) LAB3.render();
+      else if (activeLab === 4) LAB4.render();
+      else if (activeLab === 5) LAB5.render();
+      else if (activeLab === 6) LAB6.render();
+    }
+
+    function switchLab(num, fig = null) {
+      activeLab = num;
+      document.querySelectorAll(".lab-tab").forEach(t => t.classList.toggle("active", Number(t.dataset.lab) === num));
+      document.querySelectorAll(".lab-panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + num));
+
+      if (num === 1) { if (fig) LAB1.setMode(fig); markFig(fig || "3.1"); }
+      else if (num === 2) { if (fig) LAB2.setMode(fig); markFig(fig || "3.3"); }
+      else if (num === 3) { markFig("3.7"); }
+      else if (num === 4) { markFig("3.8"); }
+      else if (num === 5) { markFig(fig || "3.9"); }
+      else if (num === 6) { if (fig) LAB6.setMode(fig); markFig(fig || "3.12"); }
+
+      renderActiveLab();
+    }
+
+    document.querySelectorAll(".lab-tab").forEach(t => t.addEventListener("click", () => switchLab(Number(t.dataset.lab))));
+    document.querySelectorAll(".fig-badge").forEach(b => b.addEventListener("click", () => switchLab(Number(b.dataset.lab), b.dataset.fig)));
+    window.addEventListener("resize", () => renderActiveLab());
+
+    // Initial boot with saved theme
+    try { applyTheme(localStorage.getItem("pf_theme") || "dark"); } catch (e) { applyTheme("dark"); }
+    markFig("3.1");
+  </script>
+</body>
+</html>
